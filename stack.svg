@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 240">
+<defs>
+<pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".75" fill="#171521"/></pattern>
+<pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0v6" stroke="#131122" stroke-width="2"/></pattern>
+<g id="plate" stroke-linejoin="round" stroke-width="2.25" stroke="#191822">
+<path d="M-91 0L0-46 91 0v17L0 63l-91-46Z" fill="currentColor"/>
+<path d="M0 46v17l91-46V0" fill="#171622"/><path d="M-91 0 0-46 91 0 0 46Z" fill="currentColor"/>
+<path d="M-91 0 0 46v17l-91-46Z" fill="url(#dots)" opacity=".55"/>
+</g>
+<g id="cube" stroke="#1b1924" stroke-width="2.2" stroke-linejoin="round"><path d="M0-20 19-10V11L0 21l-19-10v-21Z" fill="currentColor"/><path d="M0 0 19-10V11L0 21Z" fill="#1c1a22"/><path d="M0 0-19-10V11L0 21Z" fill="url(#dots)"/></g>
+<path id="star" d="M0-14Q1-1 12 0 1 1 0 14-1 1-12 0-1-1 0-14Z" fill="#191822"/>
+</defs>
+<g fill="none" stroke="#24202e" stroke-width="1.6" stroke-linejoin="round">
+<path d="m-4 197 84-42V89l113-58 126 64v65l61 32" stroke-dasharray="4 5"/>
+<path d="m14 101 65 34 66-33M248 161l73 37 74-38M257 111l128-68" stroke-dasharray="5 5"/>
+<path d="M123 104v51m143-57v54M194 120v91" stroke-dasharray="4 4"/>
+</g>
+<path d="m97 179 103-53 117 59-102 52Z" fill="url(#lines)" opacity=".55"/>
+<g transform="translate(193 154)"><use href="#plate" color="#7770eb"/><path d="m-68 17 20 10m5 2 6 3" fill="none" stroke="#191822" stroke-width="3"/></g>
+<g transform="translate(193 116)"><use href="#plate" color="#f8f6ff"/><path d="m-80 14 8 4m5 2 8 4" stroke="#191822" stroke-width="3"/></g>
+<g transform="translate(193 65)"><use href="#plate" color="#bcf774"/>
+<path d="M-88 0 0-44 88 0" fill="none" stroke="#e5ffbd" stroke-width="2"/>
+<path transform="matrix(1 .5 -1 .5 0 0)" d="m-33-19 22 19-22 19M-3 19h34" stroke="#191822" fill="none" stroke-width="10" stroke-linejoin="round"/>
+<path d="m-81 13 10 5m5 3 10 5m5 2 10 5" stroke="#191822" stroke-width="3"/>
+<path d="m63 23 5-2m4-2 5-2m4-2 5-2" stroke="#bcf774" stroke-width="3"/>
+</g>
+<use href="#cube" x="79" y="81" color="#fcfbff"/><use href="#cube" x="320" y="149" color="#bbf769"/>
+<use href="#cube" transform="translate(303 47) scale(.67)" color="#9281fc"/>
+<use href="#star" transform="translate(118 31) scale(.8)"/><use href="#star" x="55" y="178"/><use href="#star" x="347" y="90"/><use href="#star" transform="translate(288 210) scale(.6)"/>
+<g stroke="#191822" stroke-width="2"><path d="M34 59h12m-6-6v12m309 135h12m-6-6v12M219 12h10m-5-5v10M91 208h10m-5-5v10"/></g>
+</svg>

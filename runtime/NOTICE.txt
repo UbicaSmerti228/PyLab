@@ -1,0 +1,2 @@
+Pyodide 0.27.7 (Mozilla Public License 2.0). Source: https://github.com/pyodide/pyodide/tree/0.27.7
+CPython 3.12.7 (Python Software Foundation). Source: https://github.com/python/cpython/tree/v3.12.7
