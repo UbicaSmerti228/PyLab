@@ -99,6 +99,8 @@ const sceneEngine=(()=>{
       input.required=true;input.dataset.sceneAnswer='';
       get('form label span').textContent=model.question;
       get('form label').lastElementChild.replaceWith(input);
+      for(const field of root.querySelectorAll('.sc-nav button,.sc-nav input,.sc-predict button'))field.disabled=!!model.invalid;
+      form.hidden=!!model.invalid;
       paint(0);
     }
     async function go(target,auto=false,verify=false){

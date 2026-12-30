@@ -1,5 +1,5 @@
 function searchLab(){
- return `<section class="searchlab"><h3>Сравни два способа поиска</h3><p>Выбери отметку времени. Цифры под ячейками показывают порядок проверок.</p><div id="searches">${paths(4)}</div></section>`
+ return `<section class="searchlab"><h3>Сравни два способа поиска</h3><p>Выбери отметку времени. Цифры под ячейками показывают порядок проверок.</p><div id="searches">${paths(4)}</div><div data-scene-slot></div></section>`
 }
 const marks=[2,6,8,11,18,23,30];
 function paths(goal){

@@ -137,6 +137,13 @@ function render(top=true){
   if(switching||!sameLesson)reveal(article,switching?Math.sign(tab-oldTab)*10:0);
  }else{
   main.innerHTML=`<div class="page">${library(route())}</div>`;
+  if(route()==='projects'&&work){
+   const id='project.'+projects[work.i].id;
+   if(experiments.byId.has(id)){
+    const slot=document.createElement('div');
+    $('.page').append(slot);sceneEngine.mount(slot,id);
+   }
+  }
   if(top)reveal($('.page'));
  }
  mountEditor();mountModuleLab();systemsLab.mount();if($('#traced')){btn('prev').hidden=true;btn('edit').hidden=true}

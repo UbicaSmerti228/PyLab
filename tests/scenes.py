@@ -63,7 +63,7 @@ def exercise(p,url,group):
             if(pass){
               const field=q('[data-scene-field="0"]'),c=def.inputs[0];
               if(c.choices){field.selectedIndex=1;data[0]=c.choices[1]}
-              else {data[0]=c.type==='number'?(c.value===c.min?c.max:c.min):'Тест';field.value=data[0]}
+              else {data[0]=c.type==='number'?(c.value===c.min?c.max:c.min):' ';field.value=data[0]}
               field.dispatchEvent(new Event('change'));def.sync?.(data,0);
             }
             const m=def.build(...data);

@@ -18,6 +18,12 @@ for(const [id,d] of defs){
   }
  });
  const variants={
+ 'python.29':[['2 6 8 11 18 23 30',19,'lo <= hi'],['30',30,'lo <= hi'],['30',30,'lo < hi'],['8 6',8,'lo <= hi'],['',1,'lo <= hi']],
+ 'python.28':[['2 2 1','>=','Вставки'],['2 2 1','>','Вставки']],
+ 'python.31':[['Два маршрута','LIFO'],['Два маршрута','FIFO']],
+ 'python.23':[['13, шаг 5','n != 0']],
+ 'python.42':[[5,0,-1],[2,2,1],[1,8,0]],
+ 'python.16':[['30 60 90','Чтение',4],['','Чтение',0]],
  'python.7':[['Задать границы',1,4,1],['Задать границы','—',-1,-1],['Задать границы',-1,'—',-2],['Задать границы','—','—',0]],
  'python.3':[0,59,60,61,137,255].flatMap(n=>['Полные минуты','Начатые минуты','Остаток'].map(x=>[n,x])),
  'python.1':d.sceneId.includes('typed-plus')?d.inputs[0].choices.flatMap(p=>d.inputs[1].choices.flatMap(l=>d.inputs[2].choices.map(r=>[p,l,r]))):[],
@@ -29,7 +35,8 @@ for(const [id,d] of defs){
  trials.push(...(variants[id]||[]));
  for(const encoded of new Set(trials.map(t=>JSON.stringify(t)))){
   const args=JSON.parse(encoded),m=d.build(...args);
-  assert(m.frames.length>1&&m.code&&m.question&&m.why,id);
+  assert(m.frames,id+encoded);
+  assert((m.invalid?m.frames.length===1:m.frames.length>1)&&m.code&&m.question&&m.why,id);
   assert.deepEqual(m.frames,d.build(...args).frames,id);
   assert(m.frames.every(f=>f.line>=0&&f.line<=m.code.split('\n').length&&f.parts.length),id+encoded);
   if(!m.load){
