@@ -27,12 +27,13 @@ function visual(){
 }
 function picture(n){
  const f=l.frames[n],prev=l.frames[n-1],items=Object.entries(f.vars);
- const cells=items.map(([name,v])=>{
+ const cells=items.filter(([,v])=>!Object.hasOwn(f.objects||{},v)).map(([name,v])=>{
   const diff=v!==prev?.vars[name],arr=f.cells?.[name];
   return `<div class="strip"><code>${esc(name)}</code>${arr?arr.map(([k,x],j)=>`<span class="unit ${prev?.cells?.[name]?.[j]?.[1]!==x?'hot':''}"><small>${esc(k)}</small>${esc(x)}</span>`).join(''):`<span class="unit ${diff?'hot':''}">${esc(v)}</span>`}</div>`
  }).join('');
  return `<div class="headline"><small>Строка ${f.line}${f.scope==='<module>'?'':' · '+esc(f.scope)+'()'}</small><pre>${esc(l.trace.split('\n')[f.line-1].trim())}</pre></div>
- ${cells||'<small>Пока нет локальных значений</small>'}
+ ${cells||(f.objects?'':'<small>Пока нет локальных значений</small>')}
+ ${objectView(f,prev)}
  ${index===17&&f.vars.b?'<small>a и b ссылаются на один список. '+(f.vars.c?'У c своя копия.':'')+'</small>':''}
  ${index===24?' <small>Вершина стека справа</small>':index===25?' <small>Начало очереди слева</small>':''}
  <div class="console"><small>Вывод</small><pre>${esc(f.out||'—')}</pre></div>`
@@ -60,3 +61,88 @@ document.addEventListener('toggle',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='frame')moveFrame(0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-move]');if(b)moveFrame(+b.dataset.move)})
 
+
+// Both the authored trace and the live debugger use the interpreter's object labels.
+function objectView(step, previous) {
+ if(!step.objects)return '';
+ const rows=Object.entries(step.objects).map(([label,fields])=>{
+  const names=Object.keys(step.vars).filter(k=>step.vars[k]===label);
+  const props=Object.entries(fields).map(([k,v])=>{
+   const changed=previous?.objects?.[label]?.[k]!==v;
+   return `<span class="unit ${changed?'hot':''}"><small>${esc(k)}</small>${esc(v)}</span>`
+  }).join('');
+  return `<div class="instance"><strong>${names.length?esc(names.join(', '))+' → ':''}${esc(label)}</strong><div class="strip">${props||'<small>Пока нет собственных атрибутов</small>'}</div></div>`
+ }).join('');
+ return `<section class="instances" aria-label="Объекты в памяти"><small>Номер обозначает один и тот же объект на всех шагах.</small>${rows}</section>`
+}
+
+function reading(lesson) {
+ if(!lesson.source)return '';
+ const links=[lesson.source,lesson.further].filter(Boolean).map(([label,url,topic])=>
+  `<p>${esc(topic)}</p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`
+ ).join('');
+ return `<details class="reading"><summary>К теме урока · материалы на английском</summary>${links}</details>`
+}
+
+const exampleFiles={
+ 'books.py':`class Book:
+    def __init__(self, title):
+        self.title = title
+
+    def label(self):
+        return "Книга «" + self.title + "»"
+
+
+print("Загружен модуль", __name__)
+if __name__ == "__main__":
+    print("Запущена проверка книги")`,
+ 'main.py':`from books import Book
+import books
+
+book = Book("Остров сокровищ")
+print(book.label())
+print("Запущен файл", __name__)`
+};
+let fileEditor=null;
+function moduleLab(){
+ return `<section id="fileLab">
+ <h3>Практикум с двумя файлами</h3>
+ <p>Открой <code>books.py</code> и найди два вызова <code>print</code>. Какие из них сработают при запуске <code>main.py</code>? Посчитай, сколько раз загрузится модуль при двух импортах.</p>
+ <div class="codebox"><div class="codehead"><div class="fileTabs" role="group" aria-label="Файлы программы">
+ ${Object.keys(exampleFiles).map(name=>`<button data-file="${name}" aria-pressed="false">${name}</button>`).join('')}
+ </div><button id="runFiles" class="lime">${icon('play',15,true)}Запустить main.py</button></div>
+ <div id="fileEditor"></div><div id="fileOutput" aria-live="polite" hidden></div></div>
+ <div class="actions"><button id="restoreFiles" class="secondary">Вернуть оба примера</button></div>
+ <details><summary>Проверить рассуждение</summary><p>Первый импорт выполняет код книги с именем <code>books</code>. Второй использует уже загруженный модуль. Условие в конце <code>books.py</code> ложно, поскольку имя <code>__main__</code> получил файл запуска. Попробуй убрать условие и сдвинуть последнюю строку влево.</p></details>
+ </section>`
+}
+function disposeModuleLab(){
+ fileEditor?.destroy();
+ fileEditor=null;
+}
+function mountModuleLab(){
+ if(!$('#fileLab'))return;
+ const out=$('#fileOutput'), tabs=[...document.querySelectorAll('[data-file]')];
+ const files=state.moduleFiles??={...exampleFiles};
+ async function runFiles(){
+  const data=await interpret([{source:files['main.py'],books:files['books.py']}],out);
+  if(data&&out.isConnected)printResult(out,data[0])
+ }
+ function select(name){
+  disposeModuleLab();
+  for(const button of tabs)button.setAttribute('aria-pressed',button.dataset.file===name);
+  fileEditor=makeEditor($('#fileEditor'),files[name],value=>{
+   cancelPython(true);out.hidden=true;files[name]=value;save()
+  },runFiles,true);
+  $('#fileEditor [contenteditable]').setAttribute('aria-label','Редактор '+name)
+ }
+ for(const button of tabs)button.onclick=()=>select(button.dataset.file);
+ $('#runFiles').onclick=runFiles;
+ $('#restoreFiles').onclick=()=>{
+  modal('Вернуть оба примера?',`<p>Правки в books.py и main.py будут потеряны.</p><div class="actions">${action('close','Отмена','secondary')}<button id="resetFiles" class="primary">Вернуть</button></div>`);
+  $('#resetFiles').onclick=()=>{
+   dialog.close();cancelPython(true);Object.assign(files,exampleFiles);save();out.hidden=true;select('main.py')
+  }
+ };
+ select('main.py')
+}

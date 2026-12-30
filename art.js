@@ -55,7 +55,7 @@ function lessonArt(i) {
  <g class="wires" fill="none" stroke="var(--trace)" stroke-width="1.6" stroke-dasharray="4 5">
  <path d="M5 135 67 103V65l93-47M28 52l73 37 37-19M271 205l74-37v-65l46-22m-82 68 92 44"/>
  </g>
- ${stack?dataStack(i):workstation(i)}
+ ${moduleOf(i)===2?objectDiagram(i):stack?dataStack(i):workstation(i)}
  <g class="float-a"><use href="#cube" x="67" y="68" color="${stack?'#fcfbff':'#bcfa71'}"/></g>
  <g class="float-b"><use href="#cube" x="345" y="125" color="${stack?'#bafa75':'#ab94ff'}"/></g>
  <g class="spark"><use href="#star" x="100" y="22"/><use href="#star" x="48" y="160"/><use href="#star" x="350" y="60"/><use href="#star" transform="translate(301 211) scale(.8)"/></g>
@@ -82,4 +82,32 @@ function dataStack(i) {
 <path d="m63 23 5-2m4-2 5-2m4-2 5-2" stroke="#bcf774" stroke-width="3"/>
 </g></g>
 `
+}
+
+// A class and two instances, drawn in the same perspective as the other covers.
+function objectDiagram(i){
+ const symbol=i<60?'M-12 -9H12M-12 0H5M-12 9H12':i<66?
+ 'M0 -12V0H-13V11M0 0H13V11M-4 -12H4M-17 11H-9M9 11H17':
+ 'M-8 -10L-18 0L-8 10M8 -10L18 0L8 10M4 -13L-4 13';
+ return `<defs>
+ <g id="block" stroke="#1c192b" stroke-width="2.8" stroke-linejoin="round">
+ <path fill="currentColor" d="M-50 -22L0 -47L50 -22V28L0 53L-50 28Z"/>
+ <path fill="#242034" d="M0 3L50 -22V28L0 53Z"/>
+ <path fill="url(#dots)" opacity=".42" stroke="none" d="M-50 -22L0 3V53L-50 28Z"/>
+ <path fill="none" d="M-50 -22L0 3L50 -22"/>
+ <path stroke="white" opacity=".8" d="M-43 -22L0 -43L33 -26"/>
+ <path d="M-37 0L-12 12M-37 10L-21 18" stroke-linecap="round" stroke-width="4"/>
+ <path stroke="#bdfa73" stroke-width="4" d="M10 37L21 31M26 29L30 27"/>
+ </g></defs>
+ <path d="M60 178L197 108L331 174L194 239Z" fill="url(#lines)" opacity=".55"/>
+ <g stroke="var(--trace)" fill="none" stroke-width="3" stroke-linejoin="round">
+ <path d="M194 82V113L117 151M194 113L271 151"/>
+ <circle cx="194" cy="113" r="5" fill="#fff"/>
+ </g>
+ <g transform="translate(194 63)"><g class="layer base"><use href="#block" color="#fcfbff"/>
+ <path d="${symbol}" transform="matrix(1 .5 -1 .5 0 -22)" fill="none" stroke="#242034" stroke-width="4" stroke-linecap="round"/></g></g>
+ <g transform="translate(117 166)"><g class="layer middle"><use href="#block" color="#ae94ff"/>
+ <circle transform="matrix(1 .5 -1 .5 0 -22)" r="12" fill="none" stroke="#242034" stroke-width="4"/></g></g>
+ <g transform="translate(271 166)"><g class="layer top"><use href="#block" color="#bafa75"/>
+ <path d="M-11 -11H11V11H-11Z" transform="matrix(1 .5 -1 .5 0 -22)" fill="none" stroke="#242034" stroke-width="4"/></g></g>`
 }

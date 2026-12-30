@@ -73,8 +73,11 @@ function inputArea(k,visible=false){
 function mountEditor(){
  const box=$('#cm');if(!box)return;preparePython();
  const labMode=!!$('#tests'),free=route()==='shell';
- const initial=free?state.script??defaultCode:labMode?state.solutions[activeTask.id]??activeTask.starter??(route()==='projects'&&work.j===2?state.solutions[projects[work.i].extra[0].id]??'':''):state.draft[index]??l.trace;
- if(labMode&&initial&&route()==='projects'&&work.j===2){state.solutions[activeTask.id]=initial;save()}
+ const project=labMode&&route()==='projects'?projects[work.i]:null;
+ const seed=project?(activeTask.seed??(work.j===2?[project.extra[0].id]:[])):[];
+ const prior=seed.map(id=>state.solutions[id]).filter(Boolean).join('\n\n');
+ const initial=free?state.script??defaultCode:labMode?state.solutions[activeTask.id]??activeTask.starter??prior??'':state.draft[index]??l.trace;
+ if(seed.length&&initial&&state.solutions[activeTask.id]===undefined){state.solutions[activeTask.id]=initial;save()}
  cm=makeEditor(box,initial,v=>{
   cancelPython(true);
   if(free)state.script=v;
@@ -95,7 +98,7 @@ function showStep(move){
  let active=$('#traced [data-l="'+snap.line+'"]');active?.classList.add('highlight');
  if(active)$('#traced').scrollTop=active.offsetTop-45;
  btn('step').textContent=step===historySteps.length?'Сначала':'Ещё шаг';btn('prev').hidden=btn('edit').hidden=false;btn('prev').disabled=step<=1;
- $('#memory').innerHTML=`<section class="result"><h3>Шаг ${step} из ${historySteps.length} · строка ${esc(snap.line)}</h3><p class="scope">${esc((snap.stack||[]).map(x=>x==='<module>'?'main.py':x+'()').join(' / '))}</p><div class="chips">${Object.entries(snap.vars).map(([k,v])=>`<code class="${previous?.vars?.[k]!==v?'changed':''}">${esc(k)} = ${esc(v)}</code>`).join('')||'Пока нет переменных'}</div>${historySteps.length===500?'Показаны первые 500 шагов.':''}</section>`;
+ $('#memory').innerHTML=`<section class="result"><h3>Шаг ${step} из ${historySteps.length} · строка ${esc(snap.line)}</h3><p class="scope">${esc((snap.stack||[]).map(x=>x==='<module>'?'main.py':x+'()').join(' / '))}</p><div class="chips">${Object.entries(snap.vars).map(([k,v])=>`<code class="${previous?.vars?.[k]!==v?'changed':''}">${esc(k)} = ${esc(v)}</code>`).join('')||'Пока нет переменных'}</div>${objectView(snap,previous)}${historySteps.length===500?'Показаны первые 500 шагов.':''}</section>`;
  $('#output').hidden=false;$('#output').innerHTML=`<small>Вывод</small><pre>${esc([...tracedText].slice(0,snap.offset).join('')||'Пока нет вывода')}</pre>`
 }
 async function execute(move){

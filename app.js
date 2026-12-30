@@ -42,11 +42,17 @@ $('#profile').innerHTML+=icon('down',16);
 $('#profile').onclick=()=>modal('Мой прогресс',`<p>Python и ИИ с нуля</p>${progress()}<h3>Закладки</h3>${state.saved.map(i=>`<button class="line" data-lesson="${i}">${icon('bookmark',18)} ${lessons[i].title}</button>`).join('')||'<p>Нажми на закладку в уроке, чтобы вернуться к нему позже.</p>'}<p class="muted">${offline?'Хранилище браузера недоступно.':'Заметки, ответы и прогресс хранятся в этом браузере.'}</p>`);
 function progress(){return `<div class="row muted"><span>Пройдено уроков</span><strong>${state.done.length} из ${lessons.length}</strong></div><progress max="${lessons.length}" value="${state.done.length}"></progress>`}
 function list(m){return `<div class="lessonlist">${order[m].map(i=>`<button class="lesson ${i===index?'current':''}" data-lesson="${i}" ${i===index?'aria-current="true"':''}><span class="marker ${state.done.includes(i)?'done':''}">${state.done.includes(i)?icon('check',15):i===index?icon('play',12,true):''}</span><span>${lessons[i].title}</span><small>${lessons[i].min} мин</small></button>`).join('')}</div>`}
-function hero(){return `<section data-index="${index}" class="hero arrive ${moduleOf(index)?'algorithms':''}"><div class="grid"></div>${lessonArt(index)}<div class="herotext">
-<div class="eyebrow"><span>${icon('layers',16)} Модуль ${moduleOf(index)+1}</span> ${moduleOf(index)===0?"Основы Python":"Алгоритмы"}</div>
-<h1 class="${l.title.split(' ').some(x=>x.length>14)?'long':''}">${l.title}</h1><div class="meta"><span>${icon('book',18)}Урок ${order[moduleOf(index)].indexOf(index)+1} из ${moduleLength(moduleOf(index))}</span><i></i><span>${icon('clock',18)}${l.min} мин</span><i></i><span>${icon('signal',18)}${moduleOf(index)===0?"Начальный":sequence.indexOf(index)<44?"Базовый":"Углублённый"}</span></div></div></section>`}
+function lessonLevel(i){
+ const level=moduleOf(i);
+ if(level===0)return 'Начальный';
+ if(level===1)return sequence.indexOf(i)<44?'Базовый':'Углублённый';
+ return i<60?'Базовый':i<66?'Средний':'Углублённый'
+}
+function hero(){return `<section data-index="${index}" class="hero arrive ${['','algorithms','oop'][moduleOf(index)]}"><div class="grid"></div>${lessonArt(index)}<div class="herotext">
+<div class="eyebrow"><span>${icon('layers',16)} Модуль ${moduleOf(index)+1}</span> ${['Основы Python','Алгоритмы','ООП'][moduleOf(index)]}</div>
+<h1 class="${l.title.split(' ').some(x=>x.length>14)?'long':''}">${l.title}</h1><div class="meta"><span>${icon('book',18)}Урок ${order[moduleOf(index)].indexOf(index)+1} из ${moduleLength(moduleOf(index))}</span><i></i><span>${icon('clock',18)}${l.min} мин</span><i></i><span>${icon('signal',18)}${lessonLevel(index)}</span></div></div></section>`}
 function high(code){
- return code.split('\n').map((line,i)=>`<div class="codeline" data-l="${i+1}"><em>${i+1}</em><span>${line.split(/("[^"]*"|'[^']*'|\b(?:print|int|str|len|range|max|min|sum|input|enumerate|sorted)\b|\b(?:True|False|if|else|for|in|while|break|continue|return|def)\b|\b\d+\b|[=+/*%<>!-]+)/g).map((w,j)=>j%2?`<b class="${/^["']/.test(w)?'str':/^(\d|True|False)/.test(w)?'num':/^(print|len|str|int)$/.test(w)?'fn':'op'}">${esc(w)}</b>`:esc(w)).join('')}</span></div>`).join('')
+ return code.split('\n').map((line,i)=>`<div class="codeline" data-l="${i+1}"><em>${i+1}</em><span>${line.split(/("[^"]*"|'[^']*'|\b(?:print|int|str|len|range|max|min|sum|input|enumerate|sorted)\b|\b(?:True|False|if|else|for|in|while|break|continue|return|def|class|self|super|import|from|try|except|raise|as|assert|is|not|None|pass|finally|and|or|elif|with|property|staticmethod|classmethod|NotImplemented)\b|\b\d+\b|[=+/*%<>!-]+)/g).map((w,j)=>j%2?`<b class="${/^["']/.test(w)?'str':/^(\d|True|False)/.test(w)?'num':/^(print|len|str|int)$/.test(w)?'fn':'op'}">${esc(w)}</b>`:esc(w)).join('')}</span></div>`).join('')
 }
 function codebox(code,canRun=false,label='main.py'){
  return `<div class="codebox"><div class="codehead"><span>${py}${label}</span><div><button class="icon" data-a="copy" aria-label="Копировать код" title="Копировать код">${icon('copy',18)}</button>${canRun?`<button class="lime" data-a="run">${icon('play',15,true)}Запустить</button>`:''}</div></div><div class="code">${high(code)}</div><div id="output" aria-live="polite" hidden></div></div>`
@@ -55,7 +61,7 @@ const action=(a,label,cls='primary')=>`<button class="${cls}" data-a="${a}">${la
 function rich(text){return esc(text).replaceAll('&lt;code&gt;','<code>').replaceAll('&lt;/code&gt;','</code>').replaceAll('&amp;lt;','&lt;').replaceAll('&amp;gt;','&gt;')}
 function theory(){return `<section class="objective"><svg class="target" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4A12.5 12.5 0 1 0 28 15M16 10a6.6 6.6 0 1 0 6 6M15.5 16.5l8-8M22 10V6l5-5v4h4l-5 5z"/></svg><strong>Цель урока</strong><p>${esc(l.goal)}</p>${dependencies(l)}</section>
 <h2>${esc(l.head===l.goal?'Разберём на примере':l.head)}</h2>${l.idea?`<p>${esc(l.idea)}</p>`:''}<p>${rich(l.intro)}</p>${codebox(l.code,true)}${l.demo?inputArea("demo",true):""}
-<h2>${l.sub}</h2><p>${rich(l.explain)}</p><p>${rich(l.more)}</p><h3>Второй пример</h3><p>${esc(l.walk)}</p>${visual()}<h3>Что важно проверить</h3><p>${esc(l.depth)}</p>${l.trap?`<p>${esc(l.trap)}</p>`:''}<p class="experiment"><b>Эксперимент.</b> ${esc(l.experiment)}</p>${index===29?searchLab():''}${bridge()}<div class="actions">${action('train',icon('terminal')+'Открыть тренажёр')}${action('task','К прогнозу','secondary')}</div>`}
+<h2>${esc(l.sub)}</h2><p>${rich(l.explain)}</p><p>${rich(l.more)}</p><h3>Второй пример</h3><p>${esc(l.walk)}</p>${visual()}<h3>Что важно проверить</h3><p>${esc(l.depth)}</p>${l.trap?`<p>${esc(l.trap)}</p>`:''}<p class="experiment"><b>Эксперимент.</b> ${esc(l.experiment)}</p>${index===29?searchLab():''}${index===68?moduleLab():''}${decisionLab(index)}${bridge()}${reading(l)}<div class="actions">${action('train',icon('terminal')+'Открыть тренажёр')}${action('task','К прогнозу','secondary')}</div>`}
 function trainer(){
  return `<h2>Разбери код по шагам</h2><p>Меняй программу и следи за переменными после каждой строки. Можно вернуться назад и сравнить значения.</p>
  <div class="codebox"><div class="codehead"><span>${py}practice.py</span><div><button class="icon" data-a="reset" title="Вернуть пример" aria-label="Вернуть пример">${icon('reset',18)}</button><button class="lime" data-a="run">${icon('play',15,true)}Запустить</button></div></div>
@@ -86,8 +92,8 @@ function library(mode){
  if(mode==='practice')return practicePage();
  if(mode==='projects'||mode==='exams')return workPage(mode);
  if(mode==='shell')return shellPage();
- if(mode==='program')return `<h1>Программа курса</h1><p>12 модулей от основ Python до своего ИИ-сервиса. Первые два модуля можно пройти здесь. Материалы по ИИ уже доступны на GitHub.</p>${courseIndex()}${modules.map(([title,text,name,url],i)=>`<section class="module"><span>${i+1}</span><div><h3>${title}</h3><p>${text}</p>${i<2?`<button class="primary" data-lesson="${moduleStarts[i]}">Открыть модуль</button>`:''}${name?`<a href="https://github.com/microsoft/${url}/blob/main/translations/ru/README.md" target="_blank" rel="noopener">${name} · на русском</a>`:''}</div><small>${name?'На GitHub':i>=2?'В плане':'Доступен'}</small></section>`).join('')}`;
- return `<h1>Закладки</h1><p>${state.saved.length?'Сохранённые уроки':'Нажми на закладку вверху урока, чтобы сохранить его здесь.'}</p>${state.saved.map(i=>tile(i,lessons[i].title,state.notes[i]||lessons[i].head,lessons[i].min+' мин',`data-lesson="${i}"`)).join('')||action('learn','Открыть урок')}`
+ if(mode==='program')return `<h1>Программа курса</h1><p>12 модулей от основ Python до своего ИИ-сервиса. Первые три модуля можно пройти здесь. Материалы по ИИ уже доступны на GitHub.</p>${courseIndex()}${modules.map(([title,text,name,url],i)=>`<section class="module"><span>${i+1}</span><div><h3>${title}</h3><p>${text}</p>${i<order.length?`<button class="primary" data-lesson="${moduleStarts[i]}">Открыть модуль</button>`:''}${name?`<a href="https://github.com/microsoft/${url}/blob/main/translations/ru/README.md" target="_blank" rel="noopener">${name} · на русском</a>`:''}</div><small>${name?'На GitHub':i>=order.length?'В плане':'Доступен'}</small></section>`).join('')}`;
+ return `<h1>Закладки</h1><p>${state.saved.length?'Сохранённые уроки':'Нажми на закладку вверху урока, чтобы сохранить его здесь.'}</p>${state.saved.map(i=>tile(sequence.indexOf(i),lessons[i].title,state.notes[i]||lessons[i].head,lessons[i].min+' мин',`data-lesson="${i}"`)).join('')||action('learn','Открыть урок')}`
 }
 let expandedModule=moduleOf(index);
 function lessonScroll(){
@@ -110,7 +116,7 @@ function render(top=true){
  const switching=sameLesson&&String(tab)!==oldTab;
  const focusTab=switching&&document.activeElement?.hasAttribute('data-tab');
  const oldTop=switching?$('.hero').getBoundingClientRect().bottom:0;
- cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
+ disposeModuleLab();cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
  $('#crumb').innerHTML=`<button data-a="program">Python и ИИ с нуля ${icon('down',16)}</button>`;
  document.title=(route()==='learn'?l.title:routes[route()][1])+' · PyLab';
  if(route()==='learn'){
@@ -128,7 +134,7 @@ function render(top=true){
   main.innerHTML=`<div class="page">${library(route())}</div>`;
   if(top)reveal($('.page'));
  }
- mountEditor();if($('#traced')){btn('prev').hidden=true;btn('edit').hidden=true}
+ mountEditor();mountModuleLab();if($('#traced')){btn('prev').hidden=true;btn('edit').hidden=true}
  if(top)window.scrollTo(0,0);
  else if(switching&&oldTop<0)window.scrollTo(0,$('.hero').offsetTop+$('.hero').offsetHeight);
  if(route()==='learn'&&$('#syllabus .current')){
@@ -157,8 +163,9 @@ function openLesson(n,part=0,top=true){
  if(route()!=='learn')location.hash='learn';else render(top)
 }
 function deepLink(){
- if(!['#module1','#module2'].includes(location.hash))return;
- expandedModule=location.hash==='#module2'?1:0;state.current=index=moduleStarts[expandedModule];state.tab=tab=0;save();
+ const m=order.findIndex((_,i)=>location.hash==='#module'+(i+1));
+ if(m<0)return;
+ expandedModule=m;state.current=index=moduleStarts[expandedModule];state.tab=tab=0;save();
  history.replaceState(null,'','#learn')
 }
 window.onhashchange=()=>{work=null;closeMenus();deepLink();render()};
