@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Проверка комплекта PyLab M4. Стандартный вывод содержит один JSON-отчёт."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import venv
+
+
+ROOT = Path(__file__).resolve().parent
+EXPECTED_LOG = "2 calendar\n1 rooms\n"
+BASE_LOG = b"""2026-01-02 INFO start
+2026-01-02 ERROR calendar
+2026-01-02 WARN billing
+2026-01-02 ERROR rooms
+2026-01-02 ERROR calendar
+2026-01-02 INFO stop
+
+"""
+
+
+class CheckFailure(Exception):
+    pass
+
+
+def expect(condition, message):
+    if not condition:
+        raise CheckFailure(message)
+
+
+def project_path(relative, *, directory=False):
+    path = ROOT.joinpath(relative)
+    expect(path.resolve() == path, "Убери символическую ссылку из пути в комплекте.")
+    exists = path.is_dir() if directory else path.is_file()
+    expect(exists, f"Нужен {'каталог' if directory else 'файл'} {relative}.")
+    return path
+
+
+def run(cmd, cwd, env=None):
+    return subprocess.run(
+        cmd,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=10,
+    )
+
+
+def logs():
+    script = project_path("logs/report.sh")
+    original = project_path("logs/fixtures/service events.log")
+    saved = project_path("logs/summary.txt")
+    expect(original.read_bytes() == BASE_LOG, "Восстанови исходный журнал из комплекта.")
+    expect(saved.read_text(encoding="utf-8") == EXPECTED_LOG, "Проверь сохранённый logs/summary.txt.")
+    with tempfile.TemporaryDirectory(prefix="pylab-logs-") as tmp:
+        folder = Path(tmp)
+        for content, expected in (
+            (BASE_LOG.decode(), EXPECTED_LOG),
+            ("d ERROR zebra\nd ERROR alpha\nd ERROR zebra\nd ERROR middle\n"
+             "d ERROR alpha\nd INFO zebra\n", "2 alpha\n2 zebra\n1 middle\n"),
+            ("d INFO boot\nd WARN error\n", ""),
+        ):
+            fixture = folder / "test log.txt"
+            fixture.write_text(content, encoding="utf-8")
+            result = run(["bash", str(script), str(fixture)], folder)
+            expect(result.returncode == 0 and result.stdout == expected and not result.stderr,
+                   "report.sh должен вернуть только счётчики ERROR в заданном порядке.")
+            expect(fixture.read_text(encoding="utf-8") == content, "report.sh изменил исходный лог.")
+        missing = run(["bash", str(script), "missing file.log"], folder)
+        expect(missing.returncode == 2 and not missing.stdout and missing.stderr.strip(),
+               "Для отсутствующего файла нужен код 2 и сообщение в stderr.")
+
+
+def expect_bookings(result, expected, message):
+    expect(result.returncode == 0 and not result.stderr, message)
+    try:
+        actual = json.loads(result.stdout)
+    except ValueError:
+        raise CheckFailure("Успешная команда должна напечатать один JSON-список.") from None
+    expect(actual == expected, message)
+
+
+def exercise_booking(script, folder, python=sys.executable):
+    db = folder / "test data.json"
+
+    def cli(*args):
+        return run([str(python), "-E", "-s", "-B", str(script), "--db", str(db), *args], folder)
+
+    expect_bookings(cli("list"), [], "Новый журнал должен быть пустым.")
+    fixtures = [
+        {"room": "Зал A", "start": 60, "end": 90},
+        {"room": "Зал A", "start": 90, "end": 120},
+        {"room": "Зал A", "start": 0, "end": 60},
+        {"room": "Зал B", "start": 60, "end": 90},
+        {"room": "Зал A", "start": 1439, "end": 1440},
+    ]
+    for index, item in enumerate(fixtures):
+        result = cli("add", item["room"], str(item["start"]), str(item["end"]))
+        expect_bookings(result, fixtures[:index + 1], "Проверь соседние интервалы, разные комнаты и границы суток.")
+    before = db.read_bytes()
+    for room, start, end in (
+        ("Зал A", "30", "120"), ("Зал A", "65", "85"),
+        ("Зал B", "70", "70"), ("Зал C", "-1", "60"),
+        ("Зал C", "30", "1441"), ("Зал C", "x", "60"), (" ", "0", "1"),
+    ):
+        result = cli("add", room, start, end)
+        expect(result.returncode == 2 and not result.stdout and result.stderr.strip(),
+               "Пересечения и ошибочный ввод требуют кода 2 и сообщения в stderr.")
+        expect(db.read_bytes() == before, "Отклонённая команда изменила файл бронирований.")
+    expect_bookings(cli("list"), fixtures, "Новый процесс должен читать сохранённые бронирования.")
+
+
+def cli():
+    repo = project_path("booking", directory=True)
+    project_path("booking/.git", directory=True)
+    script = project_path("booking/booking.py")
+    committed = git(repo, "show", "HEAD:booking.py", message="Создай коммит c booking.py в репозитории booking.")
+    expect(script.read_text(encoding="utf-8").strip() == committed, "Закоммить последнее изменение booking.py.")
+    tracked = git(repo, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+    expect("requirements.lock" in tracked and ".gitignore" in tracked,
+           "Добавь в коммит requirements.lock и .gitignore.")
+    expect(not any(path == ".env" or path.startswith((".venv/", "data/")) for path in tracked),
+           "В коммите оказались .env, виртуальная среда или учебные рабочие данные.")
+    with tempfile.TemporaryDirectory(prefix="pylab-booking-") as tmp:
+        folder = Path(tmp)
+        venv.EnvBuilder(with_pip=False).create(folder / ".venv")
+        exercise_booking(script, folder, folder / ".venv" / "bin" / "python")
+
+
+def git(repo, *args, file_transport=False, message="Проверь репозиторий и нужные ссылки Git."):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_TERMINAL_PROMPT="0",
+        GIT_AUTHOR_NAME="PyLab Student",
+        GIT_AUTHOR_EMAIL="student@example.invalid",
+        GIT_COMMITTER_NAME="PyLab Student",
+        GIT_COMMITTER_EMAIL="student@example.invalid",
+    )
+    result = run(
+        ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "protocol.allow=never",
+         "-c", f"protocol.file.allow={'always' if file_transport else 'never'}",
+         "--no-replace-objects", "-C", str(repo), *args],
+        repo,
+        env,
+    )
+    expect(result.returncode == 0, message)
+    return result.stdout.strip()
+
+
+def collaboration():
+    remote = project_path("work/collab/origin.git", directory=True)
+    alpha = project_path("work/collab/alpha", directory=True)
+    beta = project_path("work/collab/beta", directory=True)
+    for name in ("alpha", "beta"):
+        project_path(f"work/collab/{name}/.git", directory=True)
+    main = git(remote, "rev-parse", "refs/heads/main")
+    release = git(remote, "rev-parse", "refs/tags/v0.1.0^{commit}", message="Опубликуй тег v0.1.0 в локальном origin.")
+    for clone in (alpha, beta):
+        expect(
+            git(clone, "rev-parse", "refs/heads/main") == main,
+            "Оба клона должны получить опубликованный main.",
+        )
+    parents = git(remote, "rev-list", "--parents", "-n", "1", release).split()[1:]
+    expect(len(parents) == 2, "Тег должен указывать на коммит разрешённого слияния с двумя родителями.")
+    git(remote, "merge-base", "--is-ancestor", release, main, message="Слияние должно попасть в main.")
+    a = git(remote, "show", f"{parents[0]}:RELEASE.md")
+    b = git(remote, "show", f"{parents[1]}:RELEASE.md")
+    final = git(remote, "show", f"{release}:RELEASE.md")
+    cli_line = "Проверка CLI: соседние бронирования допустимы."
+    git_line = "Проверка Git: оба клона видят релиз."
+    expect(any(cli_line in left and git_line in right and git_line not in left and cli_line not in right
+               for left, right in ((a, b), (b, a))),
+           "Родители слияния должны содержать независимые изменения Alpha и Beta.")
+    expect(cli_line in final.splitlines() and git_line in final.splitlines(),
+           "Обе проверки должны сохраниться в RELEASE.md после разрешения конфликта.")
+    expect(not any(line.startswith(("<<<<<<<", "=======", ">>>>>>>")) for line in final.splitlines()),
+           "В RELEASE.md остались маркеры конфликта.")
+
+
+def exam():
+    remote = project_path("work/exam/origin.git", directory=True)
+    candidate = project_path("work/exam/candidate", directory=True)
+    project_path("work/exam/candidate/.git", directory=True)
+    main = git(remote, "rev-parse", "refs/heads/main")
+    fix = git(remote, "rev-parse", "refs/heads/fix/adjacent", message="Создай и опубликуй в локальный origin ветку fix/adjacent.")
+    expect(main != fix, "Экзаменационное исправление должно быть отдельным коммитом.")
+    git(remote, "merge-base", "--is-ancestor", main, fix, message="Ветка исправления должна происходить от main.")
+    expect(git(candidate, "rev-parse", "refs/heads/fix/adjacent") == fix,
+           "Отправь последний локальный коммит исправления в origin.")
+    changed = git(remote, "diff", "--name-only", main, fix).splitlines()
+    expect("booking.py" in changed, "В ветке исправления должен измениться booking.py.")
+    with tempfile.TemporaryDirectory(prefix="pylab-exam-") as tmp:
+        folder = Path(tmp)
+        checkout = folder / "checkout"
+        git(folder, "clone", "--quiet", "--branch", "fix/adjacent", "--", str(remote), str(checkout),
+            file_transport=True, message="Не удалось проверить чистый клон экзаменационной ветки.")
+        script = checkout / "booking.py"
+        expect(script.is_file() and not script.is_symlink(), "Нужен обычный файл booking.py.")
+        venv.EnvBuilder(with_pip=False).create(folder / ".venv")
+        exercise_booking(script, folder, folder / ".venv" / "bin" / "python")
+
+
+CHECKS = (
+    ("logs", "Отчёт по журналу", logs),
+    ("cli", "Booking CLI", cli),
+    ("git", "Релиз из двух клонов", collaboration),
+    ("exam", "Исправление из чистого клона", exam),
+)
+
+
+def check(key, name, test):
+    try:
+        test()
+    except CheckFailure as exc:
+        passed, diagnostic = False, str(exc)
+    except subprocess.TimeoutExpired:
+        passed, diagnostic = False, "Проверка ожидала завершения команды 10 секунд."
+    except (OSError, ValueError):
+        passed, diagnostic = False, "Проверь наличие Bash, Git и Python, права и формат учебных файлов."
+    else:
+        passed, diagnostic = True, "Проверки прошли."
+    return dict(id=key, name=name, passed=passed, diagnostic=diagnostic)
+
+
+def main():
+    cases = [check(*case) for case in CHECKS]
+    report = dict(schemaVersion=1, moduleId="m4", fixtureVersion=1, environment="local", cases=cases)
+    print(json.dumps(report, ensure_ascii=False))
+    return 0 if all(case["passed"] for case in cases) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

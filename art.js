@@ -55,7 +55,7 @@ function lessonArt(i) {
  <g class="wires" fill="none" stroke="var(--trace)" stroke-width="1.6" stroke-dasharray="4 5">
  <path d="M5 135 67 103V65l93-47M28 52l73 37 37-19M271 205l74-37v-65l46-22m-82 68 92 44"/>
  </g>
- ${moduleOf(i)===2?objectDiagram(i):stack?dataStack(i):workstation(i)}
+ ${moduleOf(i)===3?terminalArt():moduleOf(i)===2?objectDiagram(i):stack?dataStack(i):workstation(i)}
  <g class="float-a"><use href="#cube" x="67" y="68" color="${stack?'#fcfbff':'#bcfa71'}"/></g>
  <g class="float-b"><use href="#cube" x="345" y="125" color="${stack?'#bafa75':'#ab94ff'}"/></g>
  <g class="spark"><use href="#star" x="100" y="22"/><use href="#star" x="48" y="160"/><use href="#star" x="350" y="60"/><use href="#star" transform="translate(301 211) scale(.8)"/></g>
@@ -110,4 +110,19 @@ function objectDiagram(i){
  <circle transform="matrix(1 .5 -1 .5 0 -22)" r="12" fill="none" stroke="#242034" stroke-width="4"/></g></g>
  <g transform="translate(271 166)"><g class="layer top"><use href="#block" color="#bafa75"/>
  <path d="M-11 -11H11V11H-11Z" transform="matrix(1 .5 -1 .5 0 -22)" fill="none" stroke="#242034" stroke-width="4"/></g></g>`
+}
+
+function terminalArt(){
+ return `<g stroke="#191828" stroke-width="3" stroke-linejoin="round">
+ <path fill="url(#lines)" stroke="none" d="m81 178 55-16 182 24-55 42-166-23Z"/>
+ <g transform="translate(88 54) skewY(-6)">
+ <rect x="11" y="12" width="207" height="148" rx="13" fill="#191828"/>
+ <rect width="207" height="148" rx="13" fill="#fcfaff"/>
+ <path fill="#29273f" d="M0 29h207v106q0 13-13 13H13Q0 148 0 135Z"/>
+ <g fill="#bffb70"><circle cx="17" cy="15" r="4"/><circle cx="32" cy="15" r="4" fill="#a492ff"/><circle cx="47" cy="15" r="4" fill="#fff"/></g>
+ <path d="m22 52 18 14-18 14m28 0h24" stroke="#bcfa71" fill="none" stroke-width="7" stroke-linecap="round"/>
+ <path d="M24 106h75m-75 15h40" stroke="#bcaeff" stroke-width="6" stroke-linecap="round"/>
+ <g fill="none" stroke="#fcfaff" stroke-width="4"><path d="M135 57v65m0-14q0-12 17-17t17-18V59"/></g>
+ <g fill="#bcfa71"><circle cx="135" cy="57" r="10"/><circle cx="135" cy="122" r="10"/><circle cx="169" cy="59" r="10" fill="#bcaeff"/></g>
+ </g></g>`
 }

@@ -1,0 +1,7 @@
+2026-01-02 INFO start
+2026-01-02 ERROR calendar
+2026-01-02 WARN billing
+2026-01-02 ERROR rooms
+2026-01-02 ERROR calendar
+2026-01-02 INFO stop
+

@@ -13,5 +13,6 @@ projects.forEach((p,i) => { p.module = i < 3 ? 0 : 1 });
 projects.push(...oopModule.projects);
 assessments.push(...oopModule.assessments);
 modules[2][1] = order[2].length + ' уроков · От первого класса до программы из нескольких модулей с тестами.';
+if(typeof installSystems==='function')installSystems({lessons,modules,order,projects,assessments,predictionKeys});
 const sequence=order.flat(),moduleStarts=order.map(row=>row[0]),moduleOf=i=>order.findIndex(row=>row.includes(i)),moduleLength=m=>order[m].length,nextLesson=i=>sequence[sequence.indexOf(i)+1];
 const moduleLabels=modules.slice(0,order.length).map(m=>m[0]),bridges=lessons.map(l=>l.bridge),whyQuestions=lessons.map(l=>l.ask),whyAnswers=lessons.map(l=>l.model);

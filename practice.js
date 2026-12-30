@@ -25,25 +25,31 @@ function reviews(){
  return `<section class="review row"><div><h3>Повторение по памяти</h3><span>${due.length?'На сегодня · '+due.length:'Следующий подход · '+dateText(state.review[list[0]].time)}</span></div>${action('review',due.length?'Начать':'Повторить сейчас','secondary')}</section>`
 }
 const cardIndex=(i,round)=>(round+i*5)%lessons[i].review.length;
+function matches(text,key,lesson){
+ if(!lesson.runtime)return text.trim()===key;
+ const norm=s=>s.trim().replace(/\s+/g,' ').replace(/[А-ЯЁ]/g,c=>c.toLowerCase());
+ return norm(text)===norm(key);
+}
 function recall(topic){
  const i=topic===undefined?dates()[0]:+topic;schedule(i);
  const item=state.review[i], [q,key]=lessons[i].review[cardIndex(i,item.round)];
- modal('Вспомни без подсказки',`<p>${lessons[i].title} · Что выведет код?</p>${codebox(q,false,'review.py').replace(/<button.*?<\/button>/,'')}<form id="recall"><input aria-label="Ответ" placeholder="Ответ" required autocomplete="off" autocapitalize="off"><div class="actions"><button class="primary">Проверить</button></div></form><div id="recallMsg" role="status"></div>`);
+ const prompt=lessons[i].runtime?`<h3>${esc(lessons[i].title)}</h3><p class="prompt">${esc(q)}</p>`:`<p>${lessons[i].title} · Что выведет код?</p>${codebox(q,false,'review.py').replace(/<button.*?<\/button>/,'')}`;
+ modal('Вспомни без подсказки',`${prompt}<form id="recall"><input aria-label="Ответ" placeholder="Ответ" required autocomplete="off" autocapitalize="off"><div class="actions"><button class="primary">Проверить</button></div></form><div id="recallMsg" role="status"></div>`);
  $('#recall input').focus();
  $('#recall').onsubmit=e=>{
   e.preventDefault();e.stopPropagation();
   if(e.target.hidden)return;
-  const ok=$('#recall input').value.trim()===key;
+  const ok=matches($('#recall input').value,key,lessons[i]);
   item.round++;item.streak=ok?Math.min(item.streak+1,4):0;item.time=Date.now()+interval[item.streak]*day;
   track(i,ok);save();e.target.hidden=true;
-  $('#recallMsg').innerHTML=`<div class="result ${ok?'':'warn'}">${ok?'Верно!':'Ответ программы — '+esc(key)+'.'}<p>Следующее повторение · ${dateText(item.time)}</p></div><div class="actions">${action('close','Готово')}${ok?action('review','Ещё карточка','secondary'):`<button class="secondary" data-lesson="${i}" data-mode="1">Разобрать тему</button>`}</div>`;
+  $('#recallMsg').innerHTML=`<div class="result ${ok?'':'warn'}">${ok?'Верно!':'Ответ — '+esc(key)+'.'}<p>Следующее повторение · ${dateText(item.time)}</p></div><div class="actions">${action('close','Готово')}${ok?action('review','Ещё карточка','secondary'):`<button class="secondary" data-lesson="${i}" data-mode="0">Разобрать тему</button>`}<button class="secondary" data-jump="${i},${lessons[i].items.length}">Повторить отладку</button></div>`;
   render(false)
  }
 }
 function reflectionBody(){
  const answer=(state.reason[index]||'').trim();
  if(!answer)return '<p class="muted">Объясни причину, затем проверь себя на другом примере.</p>';
- return `<p class="muted">Объяснение остаётся в заметках к прогнозу. Для зачёта реши задачи и исправь ошибку.</p><details><summary>Сравнить с объяснением</summary><p>${rich(l.model)}</p><p>Можешь объяснить это на другом входе?</p><div class="actions"><button class="secondary" data-reflect="yes">Да, могу</button><button class="secondary" data-reflect="no">Ещё потренироваться</button></div></details>${state.reflected[index]?'<p>Самооценка · '+(state.reflected[index]==='yes'?'понятно':'добавлено к повторению')+'</p>':''}`
+ return `<p class="muted">Объяснение остаётся в заметках к прогнозу. Для зачёта реши задачи и исправь ошибку.</p><details><summary>Сравнить с объяснением</summary><p>${rich(l.model)}</p><p>Можешь объяснить это на другом входе?</p><div class="actions"><button class="secondary" data-reflect="yes">Да, могу</button><button class="secondary" data-reflect="no">Ещё потренироваться</button></div></details>${platform.selfReview(state.reflected[index]).status==='self_review'?'<p>Самооценка · '+(state.reflected[index]==='yes'?'понятно':'добавлено к повторению')+'</p>':''}`
 }
 function reflection(){return `<div id="reflect">${reflectionBody()}</div>`}
 function tile(i,title,desc,tail,attrs){
@@ -99,7 +105,7 @@ document.addEventListener('click',e=>{
   render(false);$('.picker').scrollIntoView({block:'nearest'})
  }else if(d.open!==undefined){work={i:+d.open,j:0};state.place[route()]=work;save();render()}
  else if(d.back){work=null;delete state.place[route()];save();render()}
- else if(d.submitAll){submitAll()}
+ else if(d.submitAll){(platform.adapters.get(activeTask.runtime)?.submitAll||submitAll)()}
  else if(d.restore){modal('Вернуть пример?',`<p>Текущая правка этой задачи заменится исходным кодом.</p><div class="actions"><button class="secondary" data-a="close">Отмена</button><button class="primary" data-confirm-restore="1">Вернуть</button></div>`)}
  else if(d.confirmRestore){delete state.solutions[activeTask.id];save();dialog.close();render(false)}
 })
@@ -117,8 +123,8 @@ function dependencies(a){
  return `<details><summary>Связи с другими темами</summary><p>До урока · ${buttons(a.req)||'Начни здесь, подготовка не нужна.'}</p><p>Дальше · ${buttons(a.future)||'Примени навык в итоговой работе.'}</p><p>Проверка навыка · ${a.items[0].name}, ${a.items.at(-1).name}, исправление ошибки.</p></details>`
 }
 function checkpoint(i){
- if(moduleOf(i)!==2)return '';
- const project=projects.findIndex(p=>p.lesson===i&&p.module===2);
+ if(moduleOf(i)<2)return '';
+ const project=projects.findIndex(p=>p.lesson===i&&p.module===moduleOf(i));
  const exam=assessments.findIndex(a=>a.end===i);
  if(project<0||exam<0)return '';
  return `<h3>Закрепи пройденное</h3>
@@ -129,7 +135,7 @@ function credit(i){
  const a=lessons[i],arr=a.items.concat(a.debug),ready=met(i);
  return `<section class="credit"><h3>${ready?'Урок зачтён':'Для зачёта'} · ${Number(!!state.answers[i])+a.must.filter(k=>state.passed[k]).length} из 4</h3>
  ${!ready&&state.previous.includes(i)?'<p>Прежний зачёт сохранён. Ниже видны оставшиеся задания новой версии.</p>':''}
- <button data-lesson="${i}" data-mode="2">${icon(state.answers[i]?'check':'task',17)}Предсказать вывод</button>
+ <button data-lesson="${i}" data-mode="2">${icon(state.answers[i]?'check':'task',17)}${a.runtime?'Сделать прогноз':'Предсказать вывод'}</button>
  ${a.must.map(id=>{const j=arr.findIndex(t=>t.id===id);return `<button data-jump="${i},${j}">${icon(state.passed[id]?'check':'practice',17)}${esc(arr[j].name)}</button>`}).join('')}${checkpoint(i)}</section>`
 }
 const stages=p=>[p,...p.extra];
@@ -180,12 +186,12 @@ async function probe(trace){
  dest.scrollIntoView({block:'nearest'})
 }
 function diagnostic(j=0){
- const ids=[0,1,7,11,15,19,21,29,55,57,64,69],i=ids[j],holder=$('#diagnostic');
+ const ids=[0,1,7,11,15,19,21,29,55,57,64,69,...(order[3]||[]).filter((_,j)=>[3,7,13,16].includes(j))],i=ids[j],holder=$('#diagnostic');
  if(j===ids.length){holder.innerHTML='<p>Диагностика завершена. Продолжай с первой незачтённой темы.</p>';return}
  const a=lessons[i],q=a.review[(state.review[i]?.round||0)%a.review.length];
- holder.innerHTML=`<h3>${j+1} из ${ids.length} · ${a.title}</h3><p>Что напечатает программа?</p><div class="codebox"><div class="code">${high(q[0])}</div></div><form id="diag"><input aria-label="Прогноз" required autocomplete="off"><button class="primary">Проверить</button></form><div id="dres" role="status"></div>`;
+ holder.innerHTML=`<h3>${j+1} из ${ids.length} · ${a.title}</h3>${a.runtime?'':'<p>Что напечатает программа?</p>'}<div class="codebox"><div class="code">${high(q[0])}</div></div><form id="diag"><input aria-label="Прогноз" required autocomplete="off"><button class="primary">Проверить</button></form><div id="dres" role="status"></div>`;
  $('#diag').onsubmit=e=>{
-  e.preventDefault();const ok=$('#diag input').value.trim()===q[1];track(i,ok);schedule(i);state.review[i].round++;save();
+  e.preventDefault();const ok=matches($('#diag input').value,q[1],a);track(i,ok);schedule(i);state.review[i].round++;save();
   $('#diag').hidden=true;
   $('#dres').innerHTML=`<div class="result ${ok?'':'warn'}">${ok?'Верно.':`Ответ · ${esc(q[1])}<p>${esc(a.trap||a.depth)}</p><div class="actions"><button class="secondary" data-lesson="${i}">Разобрать тему</button><button class="secondary" data-jump="${i},1">Потренироваться</button></div>`}<button class="primary" data-diagnose="${j+2}">Дальше</button></div>`
  }
@@ -214,8 +220,9 @@ function practicePage(){
  <p>Для зачёта нужны прогноз, две обязательные задачи и отладка. Прогресс хранится в этом браузере.</p>
  ${moduleLabels.map((t,m)=>`<h2>${t}</h2>${sequence.map(i=>lessons[i]).map((a,k)=>moduleOf(sequence[k])!==m?'':tile(k,a.title,a.goal,`${countPassed(a.items)}/${a.items.length} · Отладка ${countPassed(a.debug)}/${a.debug.length}`,`data-lesson="${sequence[k]}" data-mode="3"`)).join('')}`).join('')}`
 }
+const isDebug=t=>t.kind?t.kind==='debug':!!t.starter;
 function taskPicker(arr,id){
- return `<div class="picker">${arr.map((t,j)=>`<button data-pick="${j}" aria-label="${j+1}. ${esc(t.name)}" title="${esc(t.name)}" aria-pressed="${t.id===id}">${state.passed[t.id]?icon('check',15):''}${t.starter?'Ошибка '+(arr.filter(x=>x.starter).indexOf(t)+1):route()==='projects'?'Этап '+(j+1):j+1}</button>`).join('')}</div>`
+ return `<div class="picker">${arr.map((t,j)=>`<button data-pick="${j}" aria-label="${j+1}. ${esc(t.name)}" title="${esc(t.name)}" aria-pressed="${t.id===id}">${state.passed[t.id]?icon('check',15):''}${isDebug(t)?'Ошибка '+(arr.filter(isDebug).indexOf(t)+1):route()==='projects'?'Этап '+(j+1):j+1}</button>`).join('')}</div>`
 }
 function lab(){
  const arr=l.items.concat(l.debug);
@@ -242,7 +249,7 @@ function advance(a){
  const end=order[moduleOf(index)].at(-1)===index;
  const exam=assessments.findIndex(group=>group.end===index);
  const finish=end&&exam>=0?`<button class="primary" data-activity="exams" data-slot="${exam}">К экзамену</button>`:action('next','Следующий урок');
- return `<div class="actions">${j===-1?'':`<button class="secondary" data-pick="${j}">${arr[j].starter?'К отладке':'К задаче '+(j+1)}</button>`}${!state.answers[index]?action('task','К прогнозу'):!met(index)?'':finish}</div>`
+ return `<div class="actions">${j===-1?'':`<button class="secondary" data-pick="${j}">${isDebug(arr[j])?'К отладке':'К задаче '+(j+1)}</button>`}${!state.answers[index]?action('task','К прогнозу'):!met(index)?'':finish}</div>`
 }
 async function test(){
  const a={...activeTask},dest=$('#tests'),src=cm.read(),exam=route()==='exams';
@@ -279,13 +286,14 @@ async function test(){
 
 function workPage(mode){
  const proj=mode==='projects',title=routes[mode][1];
- if(!work)return `<h1>${title}</h1><p>${proj?'У каждого проекта три этапа. Начни с одного действия, затем расширь решение и объедини части программы. После тестов объясни решение и предложи свой граничный случай.':'По две контрольные и экзамен на каждый модуль. Пробный запуск покажет только вывод для первого входа. Итоговая проверка оценит все задачи вместе. Пересдавать можно сколько угодно.'}</p>
+ if(!work)return `<h1>${title}</h1><p>${proj?'У каждого проекта три этапа. Начни с одного действия, затем расширь решение и объедини части программы. После тестов объясни решение и предложи свой граничный случай.':'По две контрольные и экзамен на каждый модуль. Пробный запуск помогает проверить решение без оценки. Итоговая проверка оценит все задачи вместе. Пересдавать можно сколько угодно.'}</p>
  ${moduleLabels.map((t,m)=>`<h2>${t}</h2>${(proj?projects:assessments).map((a,i)=>{
   const end=proj?a.lesson:a.end,score=state.scores[i];
   return (proj?a.module:moduleOf(end))===m?tile(i,a.name||a.title,(proj?'Для финала нужна тема «':'После темы «')+lessons[end].title+'»'+(proj?'':' · Задач '+a.items.length),proj?`Этапов · ${countPassed(stages(a))}/3`:score?`Лучший · ${score.best}/${a.items.length}`:state.previousScores?.[i]?'Есть прежний результат':'Начать',`data-open="${i}"`):''
  }).join('')}`).join('')}`
  const i=work.i,group=assessments[i],score=state.scores[i];
  activeTask=proj?stages(projects[i])[work.j]:group.items[work.j];
+ if(activeTask.runtime)return platform.adapters.get(activeTask.runtime).workView(proj);
  return `<button class="secondary" data-back="1">Все · ${title}</button>
  ${proj?`<h2>${esc(projects[i].name)}</h2>${taskPicker(stages(projects[i]),activeTask.id)}${work.j?`<details><summary>Предыдущие этапы и мой код</summary>${stages(projects[i]).slice(0,work.j).map(a=>`<p>${esc(a.desc)}</p><pre>${esc(state.solutions[a.id]||'Пока нет решения')}</pre>`).join('')}</details>`:''}`:`<h2>${group.title}</h2><p class="muted">${!score&&state.previousScores?.[i]?'Прежняя версия · '+state.previousScores[i].best+'/'+(group.items.length-1)+'. ':''}${score?`Попыток · ${score.n}　 Лучший результат · ${score.best}/${group.items.length}`:'Код сохраняется в этом браузере. Для каждой задачи добавлены проверочные случаи.'}</p>${taskPicker(group.items,activeTask.id)}`}
  ${challenge(activeTask)}

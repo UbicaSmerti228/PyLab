@@ -1,0 +1,170 @@
+{
+  "shell": {
+    "title": "MIT Missing Semester · Shell",
+    "url": "https://missing.csail.mit.edu/2026/course-shell/",
+    "practice": "Запуск программ и навигация",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "cli": {
+    "title": "MIT Missing Semester · Command-line Environment",
+    "url": "https://missing.csail.mit.edu/2026/command-line-environment/",
+    "practice": "Потоки, процессы, окружение",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "dev": {
+    "title": "MIT Missing Semester · Development Environment",
+    "url": "https://missing.csail.mit.edu/2026/development-environment/",
+    "practice": "Интерпретатор и редактор",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "debug": {
+    "title": "MIT Missing Semester · Debugging and Profiling",
+    "url": "https://missing.csail.mit.edu/2026/debugging-profiling/",
+    "practice": "Остановка и диагностика",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "git": {
+    "title": "MIT Missing Semester · Version Control and Git",
+    "url": "https://missing.csail.mit.edu/2026/version-control/",
+    "practice": "Снимки и граф истории",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "ship": {
+    "title": "MIT Missing Semester · Packaging and Shipping Code",
+    "url": "https://missing.csail.mit.edu/2026/shipping-code/",
+    "practice": "Зависимости и выпуск",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "quality": {
+    "title": "MIT Missing Semester · Code Quality",
+    "url": "https://missing.csail.mit.edu/2026/code-quality/",
+    "practice": "Стиль, проверки и ревью",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "ai": {
+    "title": "MIT Missing Semester · Agentic Coding",
+    "url": "https://missing.csail.mit.edu/2026/agentic-coding/",
+    "practice": "Проверка предложенной правки",
+    "license": "CC BY-NC-SA 4.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "cs61a": {
+    "title": "UC Berkeley CS 61A · Lab 0",
+    "url": "https://cs61a.org/fa26/labs/lab00/",
+    "practice": "Установка и первый запуск",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "cs61b": {
+    "title": "UC Berkeley CS 61B · Using Git",
+    "url": "https://sp26.datastructur.es/resources/using-git/",
+    "practice": "Рабочее дерево, индекс и коммиты",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "cs61bl": {
+    "title": "UC Berkeley CS 61BL · Java & Git",
+    "url": "https://cs61bl.org/labs/lab01/",
+    "practice": "Совместная работа и обмен изменениями",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "stanford": {
+    "title": "Stanford CS107 · Resources",
+    "url": "https://web.stanford.edu/class/cs107/resources/",
+    "practice": "Справочные материалы по Unix",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "progit": {
+    "title": "Chacon & Straub · Pro Git",
+    "url": "https://github.com/progit/progit2",
+    "practice": "Ветки, слияние и восстановление",
+    "license": "CC BY-NC-SA 3.0 · ссылка",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "carpShell": {
+    "title": "Software Carpentry · The Unix Shell",
+    "url": "https://swcarpentry.github.io/shell-novice/",
+    "practice": "Конвейеры для анализа данных",
+    "license": "CC BY 4.0 · материалы, MIT · код. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "carpGit": {
+    "title": "Software Carpentry · Version Control with Git",
+    "url": "https://swcarpentry.github.io/git-novice/",
+    "practice": "Работа в двух копиях",
+    "license": "CC BY 4.0 · материалы, MIT · код. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "venv": {
+    "title": "Python · venv",
+    "url": "https://docs.python.org/3.12/library/venv.html",
+    "practice": "Изолированное окружение",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "ruff": {
+    "title": "Astral · Ruff",
+    "url": "https://github.com/astral-sh/ruff",
+    "practice": "Форматирование и диагностика",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "vscode": {
+    "title": "VS Code · Python Debugging",
+    "url": "https://code.visualstudio.com/docs/python/debugging",
+    "practice": "Точки останова в IDE",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "ssh": {
+    "title": "GitHub · SSH fingerprints",
+    "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints",
+    "practice": "Сверка отпечатка сервера",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "pr": {
+    "title": "GitHub · Pull requests",
+    "url": "https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request",
+    "practice": "Предложение изменений",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  },
+  "wsl": {
+    "title": "Microsoft · WSL",
+    "url": "https://learn.microsoft.com/en-us/windows/wsl/install",
+    "practice": "Linux на Windows",
+    "license": "Права у авторов. Только ссылка.",
+    "checked": "2026-12-30",
+    "importedFiles": []
+  }
+}

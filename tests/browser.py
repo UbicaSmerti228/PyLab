@@ -40,8 +40,8 @@ def exercise(page, base, payload):
     page.wait_for_selector('.hero[data-index="54"]')
     page.reload()
     assert page.evaluate("""() => index===54 && state.done.includes(34) && state.notes[34]==='Старый текст'
-        && state.scores[1].best===3 && order.map(a=>a.length).join(',')==='24,30,18'
-        && new Set(sequence).size===lessons.length && projects.length===9 && assessments.length===9
+        && state.scores[1].best===3 && order.map(a=>a.length).join(',')==='24,30,18,24'
+        && new Set(sequence).size===lessons.length && projects.length===12 && assessments.length===12
         && order[2].every(i=>lessons[i].must.length===3&&decisions[i]&&courses[bridges[i][0]][bridges[i][1]])""")
     # Compare browser execution to the generated answers, including every extra case.
     mismatches = page.evaluate("""jobs=>new Promise((resolve,reject)=>{

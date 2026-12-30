@@ -1,0 +1,3 @@
+# The local checker compares source logs byte for byte, including the final empty record.
+labs/m4/local/logs/fixtures/*.log -text whitespace=-blank-at-eof
+labs/m4/booking.zip binary

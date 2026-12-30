@@ -40,13 +40,14 @@ $('#profile').onclick=()=>{modal('Мой прогресс',`<p>Python и ИИ с
 function progress(){return `<div class="row muted"><span>Пройдено уроков</span><strong>${state.done.length} из ${lessons.length}</strong></div><progress max="${lessons.length}" value="${state.done.length}"></progress>`}
 function list(m){return `<div class="lessonlist">${order[m].map(i=>`<button class="lesson ${i===index?'current':''}" data-lesson="${i}" ${i===index?'aria-current="true"':''}><span class="marker ${state.done.includes(i)?'done':''}">${state.done.includes(i)?icon('check',15):i===index?icon('play',12,true):''}</span><span>${lessons[i].title}</span><small>${lessons[i].min} мин</small></button>`).join('')}</div>`}
 function lessonLevel(i){
+ if(lessons[i].runtime)return ({B:'Базовый',P:'Практика','B/P':'Практика','P/U':'Углублённый',U:'Углублённый'})[lessons[i].level];
  const level=moduleOf(i);
  if(level===0)return 'Начальный';
  if(level===1)return sequence.indexOf(i)<44?'Базовый':'Углублённый';
  return i<60?'Базовый':i<66?'Средний':'Углублённый'
 }
-function hero(){return `<section data-index="${index}" class="hero arrive ${['','algorithms','oop'][moduleOf(index)]}"><div class="grid"></div>${lessonArt(index)}<div class="herotext">
-<div class="eyebrow"><span>${icon('layers',16)} Модуль ${moduleOf(index)+1}</span> ${['Основы Python','Алгоритмы','ООП'][moduleOf(index)]}</div>
+function hero(){return `<section data-index="${index}" class="hero arrive ${['','algorithms','oop','systems-hero'][moduleOf(index)]}"><div class="grid"></div>${lessonArt(index)}<div class="herotext">
+<div class="eyebrow"><span>${icon('layers',16)} Модуль ${moduleOf(index)+1}</span> ${['Основы Python','Алгоритмы','ООП','Linux и Git'][moduleOf(index)]}</div>
 <h1 class="${l.title.split(' ').some(x=>x.length>14)?'long':''}">${l.title}</h1><div class="meta"><span>${icon('book',18)}Урок ${order[moduleOf(index)].indexOf(index)+1} из ${moduleLength(moduleOf(index))}</span><i></i><span>${icon('clock',18)}${l.min} мин</span><i></i><span>${icon('signal',18)}${lessonLevel(index)}</span></div></div></section>`}
 function high(code){
  return code.split('\n').map((line,i)=>`<div class="codeline" data-l="${i+1}"><em>${i+1}</em><span>${line.split(/("[^"]*"|'[^']*'|\b(?:print|int|str|len|range|max|min|sum|input|enumerate|sorted)\b|\b(?:True|False|if|else|for|in|while|break|continue|return|def|class|self|super|import|from|try|except|raise|as|assert|is|not|None|pass|finally|and|or|elif|with|property|staticmethod|classmethod|NotImplemented)\b|\b\d+\b|[=+/*%<>!-]+)/g).map((w,j)=>j%2?`<b class="${/^["']/.test(w)?'str':/^(\d|True|False)/.test(w)?'num':/^(print|len|str|int)$/.test(w)?'fn':'op'}">${esc(w)}</b>`:esc(w)).join('')}</span></div>`).join('')
@@ -77,8 +78,11 @@ function task(){
  <div class="actions"><button class="primary" type="submit">Проверить</button><button class="secondary" type="button" data-a="help">${icon('bulb',18)}Подсказка</button></div></form>
  <div id="hint" hidden></div><div id="verdict" aria-live="polite">${done?success():''}</div>`
 }
-function success(){return `<div class="result"><h3>${icon('check')}Верный прогноз</h3><p>${rich(l.why)}</p></div><h3>Объясни своими словами</h3><p>${rich(whyQuestions[index])}</p><textarea id="reason" placeholder="Твоё объяснение…" aria-label="Твоё объяснение" maxlength="1600">${esc(state.reason[index]||'')}</textarea>${reflection()}${action('lab','Написать свой код')}`}
-function tabs(){return `<div class="tabrail"><div class="tabs" role="group" aria-label="Разделы урока" style="--tab:${tab}">${[['book','Теория'],['terminal','Разбор'],['task','Прогноз'],['practice','Код']].map(([k,t],i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${icon(k,19)}${t}</button>`).join('')}</div></div>`}
+function success(){return `<div class="result"><h3>${icon('check')}Верный прогноз</h3><p>${rich(l.why)}</p></div>${l.runtime?`<button id="replay" class="secondary">${icon('play',16)} Проверить в тренажёре</button><div id="demoOutput" aria-live="polite"></div>`:''}<h3>${l.runtime?'Выбор решения · самооценка':'Объясни своими словами'}</h3><p>${rich(whyQuestions[index])}</p><textarea id="reason" placeholder="Твоё объяснение…" aria-label="Твоё объяснение" maxlength="1600">${esc(state.reason[index]||'')}</textarea>${reflection()}${action('lab',l.runtime?'Перейти к практике':'Написать свой код')}`}
+const lessonAdapter=()=>platform.adapters.get(l.runtime||'python');
+const tabLabels=()=>lessonAdapter().labels||[['book','Теория',0],['terminal','Разбор',1],['task','Прогноз',2],['practice','Код',3]];
+const tabPosition=()=>tabLabels().findIndex(([, ,i])=>i===tab);
+function tabs(){return `<div class="tabrail"><div class="tabs" role="group" aria-label="Разделы урока" style="--tab:${tabPosition()}">${tabLabels().map(([k,t,i])=>`<button data-tab="${i}" aria-pressed="${i===tab}">${icon(k,19)}${t}</button>`).join('')}</div></div>`}
 
 
 shapes.panel='M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18'
@@ -89,7 +93,7 @@ function library(mode){
  if(mode==='practice')return practicePage();
  if(mode==='projects'||mode==='exams')return workPage(mode);
  if(mode==='shell')return shellPage();
- if(mode==='program')return `<h1>Программа курса</h1><p>12 модулей от основ Python до своего ИИ-сервиса. Первые три модуля можно пройти здесь. Материалы по ИИ уже доступны на GitHub.</p>${courseIndex()}${modules.map(([title,text,name,url],i)=>`<section class="module"><span>${i+1}</span><div><h3>${title}</h3><p>${text}</p>${i<order.length?`<button class="primary" data-lesson="${moduleStarts[i]}">Открыть модуль</button>`:''}${name?`<a href="https://github.com/microsoft/${url}/blob/main/translations/ru/README.md" target="_blank" rel="noopener">${name} · на русском</a>`:''}</div><small>${name?'На GitHub':i>=order.length?'В плане':'Доступен'}</small></section>`).join('')}`;
+ if(mode==='program')return `<h1>Программа курса</h1><p>12 модулей от основ Python до своего ИИ-сервиса. Доступно модулей · ${order.length} из ${modules.length}. Материалы по ИИ уже доступны на GitHub.</p>${courseIndex()}${modules.map(([title,text,name,url],i)=>`<section class="module"><span>${i+1}</span><div><h3>${title}</h3><p>${text}</p>${i<order.length?`<button class="primary" data-lesson="${moduleStarts[i]}">Открыть модуль</button>`:''}${name?`<a href="https://github.com/microsoft/${url}/blob/main/translations/ru/README.md" target="_blank" rel="noopener">${name} · на русском</a>`:''}</div><small>${name?'На GitHub':i>=order.length?'В плане':'Доступен'}</small></section>`).join('')}`;
  return `<h1>Закладки</h1><p>${state.saved.length?'Сохранённые уроки':'Нажми на закладку вверху урока, чтобы сохранить его здесь.'}</p>${state.saved.map(i=>tile(sequence.indexOf(i),lessons[i].title,state.notes[i]||lessons[i].head,lessons[i].min+' мин',`data-lesson="${i}"`)).join('')||action('learn','Открыть урок')}`
 }
 let expandedModule=moduleOf(index);
@@ -113,25 +117,25 @@ function render(top=true){
  const switching=sameLesson&&String(tab)!==oldTab;
  const focusTab=switching&&document.activeElement?.hasAttribute('data-tab');
  const oldTop=switching?$('.hero').getBoundingClientRect().bottom:0;
- disposeModuleLab();cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
+ systemsLab.cancel();disposeModuleLab();cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
  $('#crumb').innerHTML=`<button data-a="program">Python и ИИ с нуля ${icon('down',16)}</button>`;
  document.title=(route()==='learn'?l.title:routes[route()][1])+' · PyLab';
  if(route()==='learn'){
   if(!sameLesson)main.innerHTML=hero()+tabs()+'<article></article>';
   else if(switching){
-   $('.tabs').style.setProperty('--tab',tab);
+   $('.tabs').style.setProperty('--tab',tabPosition());
    document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab));
    if(focusTab)$('.tabs [aria-pressed=true]').focus({preventScroll:true});
   }
   const article=$('article');
-  article.innerHTML=[theory,trainer,task,lab][tab]()+credit(index);
-  if(tab===0)showTraceLine(0);
+  article.innerHTML=(lessonAdapter().views||[theory,trainer,task,lab])[tab]()+credit(index);
+  if(tab===0&&!l.runtime)showTraceLine(0);
   if(switching||!sameLesson)reveal(article,switching?Math.sign(tab-oldTab)*10:0);
  }else{
   main.innerHTML=`<div class="page">${library(route())}</div>`;
   if(top)reveal($('.page'));
  }
- mountEditor();mountModuleLab();if($('#traced')){btn('prev').hidden=true;btn('edit').hidden=true}
+ mountEditor();mountModuleLab();systemsLab.mount();if($('#traced')){btn('prev').hidden=true;btn('edit').hidden=true}
  if(top)window.scrollTo(0,0);
  else if(switching&&oldTop<0)window.scrollTo(0,$('.hero').offsetTop+$('.hero').offsetHeight);
  if(route()==='learn'&&$('#syllabus .current')){
@@ -170,11 +174,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches)show
 function check(e){
  if(e.target.id!=="answer")return;
  e.preventDefault();const inputs=[...e.target.querySelectorAll('input')],expected=predictionKeys[index];
- const ok=inputs.map((input,i)=>{let hit=input.value.trim()===expected[i];input.setAttribute('aria-invalid',!hit);return hit});
+ const ok=inputs.map((input,i)=>{let hit=matches(input.value,expected[i],l);input.setAttribute('aria-invalid',!hit);return hit});
  let v=$('#verdict');if(ok.every(Boolean)){
  track(index,true);schedule(index);
  state.answers[index]=expected;recount();save();updateSide();v.innerHTML=success()
- }else {track(index,false);save();v.innerHTML=`<div class="result warn">Проверь ${ok[0]?'вторую строку':ok[1]?'первую строку':'обе строки'}. ${rich(l.hints[0])}</div>`;}
+ }else {track(index,false);save();v.innerHTML=l.runtime?`<div class="result warn">Пока не совпало. Проверь регистр, пробелы и условие. <details><summary>Посмотреть разбор</summary><p>${esc(l.why)}</p></details></div>`:`<div class="result warn">Проверь ${ok[0]?'вторую строку':ok[1]?'первую строку':'обе строки'}. ${rich(l.hints[0])}</div>`;}
  if($('.credit'))$('.credit').outerHTML=credit(index);
  v.scrollIntoView({block:'nearest'})
 }

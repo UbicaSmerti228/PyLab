@@ -49,10 +49,13 @@ const platform = (() => {
       if(!results || results.length!==task.tests.length)
         return report({status:'unavailable',diagnostic:'Среда Python не вернула результат.',durationMs});
       const cases=results.map((r,j)=>({
-        name:'Тест '+(j+1),passed:verdict(r,task.tests[j]),diagnostic:r.error||r.hint||'Проверь вывод.'
+        name:'Тест '+(j+1),passed:verdict(r,task.tests[j]),diagnostic:r.error||r.hint||(verdict(r,task.tests[j])?'':'Проверь вывод.')
       }));
       return report({cases,durationMs});
     }
   });
-  return {catalog,tasks,adapters,register,grade,report};
+  function selfReview(reflection) {
+    return report({status:reflection?'self_review':'not_run',environment:'browser'});
+  }
+  return {catalog,tasks,adapters,register,grade,report,selfReview};
 })();

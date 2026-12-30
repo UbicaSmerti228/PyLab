@@ -1,5 +1,6 @@
 """Compile the authored module to static data and exercise it with PyLab's runner."""
 import argparse
+import module4
 import ast
 import hashlib
 import json
@@ -163,8 +164,9 @@ def update_asset_urls(check):
     # identifier across the page, its deferred scripts, checks and Python worker.
     index = ROOT / 'index.html'
     html = index.read_text(encoding='utf-8')
-    resource = re.compile(r'((?:src|href)="([\w.-]+\.(?:js|css)))(?:\?v=[a-f0-9]+)?"')
+    resource = re.compile(r'((?:src|href)="([\w./-]+\.(?:js|css)))(?:\?v=[a-f0-9]+)?"')
     files = [m[2] for m in resource.finditer(html)]
+    files += module4.ASSETS
     files += ['checks.json', 'module3-checks.json', 'python-worker.js', 'runtime/execute.py']
     digest = hashlib.sha256()
     for path in files:
@@ -203,4 +205,5 @@ if __name__ == '__main__':
                     sys.exit(f'{path} is stale. Run python curriculum/build.py')
             else:
                 (ROOT / path).write_text(content, encoding='utf-8')
+        module4.build(args.check)
         update_asset_urls(args.check)
