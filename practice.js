@@ -88,7 +88,9 @@ async function submitAll(){
  }).join('');
  const last=state.scores[i];state.scores[i]={n:(last?.n||0)+1,best:Math.max(last?.best||0,score),score};save();
  $('main .muted').textContent=`Попыток · ${state.scores[i].n}　 Лучший результат · ${state.scores[i].best}/${items.length}`;
- dest.innerHTML=`<h2>Результат · ${score} из ${items.length}</h2>${rows}`;dest.scrollIntoView({block:'start'})
+ const concepts=[...new Set(items.map(a=>a.lesson))].filter(k=>k>=54&&k<=71);
+ const review=concepts.length?`<details><summary>Повторить понятия ООП</summary><div class="actions">${concepts.map(k=>`<button class="secondary" data-lesson="${k}" data-mode="0">${esc(lessons[k].title)}</button>`).join('')}</div></details>`:'';
+ dest.innerHTML=`<h2>Результат · ${score} из ${items.length}</h2>${rows}${review}`;dest.scrollIntoView({block:'start'})
 }
 document.addEventListener('input',e=>{
  if(e.target.id==='projectNotes'){state.projectNotes[projects[work.i].id]=e.target.value;save()}

@@ -98,6 +98,27 @@ def exercise(p,url,group):
         p.click('[data-scene-play]')
         p.evaluate("openLesson(index,2)")
         assert not p.locator('.scene').count()
+    if group in ('m3',''):
+        for width in [320,1280]:
+            p.set_viewport_size(dict(width=width,height=820))
+            assert p.evaluate("""()=>{
+              history.replaceState(null,'','#projects');
+              let count=0;
+              projects.forEach((v,i)=>{
+                const id='project.'+v.id;
+                if(!experiments.byId.has(id))return;
+                work={i,j:0};render();
+                const scene=document.querySelector('.scene'),saved=localStorage.getItem('pylab-v5');
+                if(!scene||scene.dataset.scene!==id)throw Error(id);
+                const range=scene.querySelector('[type=range]');
+                range.value=range.max;range.dispatchEvent(new Event('input'));
+                if(!scene.querySelector('.sc-compare').textContent||scene.scrollWidth>scene.clientWidth+1||
+                  saved!==localStorage.getItem('pylab-v5'))throw Error(id);
+                count++;
+              });
+              return count
+            }""")==6
+        print('6 project experiments at two widths')
     assert not errors,errors[:8]
     print('keyboard, lifecycle, no errors',flush=True)
     if os.getenv('RESULTS'):Path(os.environ['RESULTS']).write_text(json.dumps(results))

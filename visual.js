@@ -114,6 +114,7 @@ function moduleLab(){
  <div id="fileEditor"></div><div id="fileOutput" aria-live="polite" hidden></div></div>
  <div class="actions"><button id="restoreFiles" class="secondary">Вернуть оба примера</button></div>
  <details><summary>Проверить рассуждение</summary><p>Первый импорт выполняет код книги с именем <code>books</code>. Второй использует уже загруженный модуль. Условие в конце <code>books.py</code> ложно, поскольку имя <code>__main__</code> получил файл запуска. Попробуй убрать условие и сдвинуть последнюю строку влево.</p></details>
+ <div data-scene-slot></div>
  </section>`
 }
 function disposeModuleLab(){

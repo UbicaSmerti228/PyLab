@@ -1,8 +1,9 @@
 // Load precisely the versioned scene scripts used by index.html.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {spawnSync}=require('node:child_process');
+global.document={addEventListener(){}};
 const scripts=[...fs.readFileSync('index.html','utf8').matchAll(/src="([\w./-]+\.js)\?/g)].map(x=>x[1]);
-for(const name of scripts.filter(n=>['module3.js','labs/m4/data.js','labs/m4/install.js','course.js','platform.js'].includes(n)||n.startsWith('scenes/')))
+for(const name of scripts.filter(n=>['visual.js','module3.js','labs/m4/data.js','labs/m4/install.js','course.js','platform.js'].includes(n)||n.startsWith('scenes/')))
  vm.runInThisContext(fs.readFileSync(name,'utf8'),{filename:name});
 const all=platform.catalog.flatMap(m=>m.lessons.map(l=>l.lessonId)),defs=experiments.byId;
 const limit=Number(process.argv[2]||4);
@@ -18,6 +19,14 @@ for(const [id,d] of defs){
   }
  });
  const variants={
+ 'python.59':id==='python.59'?[-1,0,1,2,3,5].flatMap(n=>d.inputs[0].choices.map(x=>[x,n,'3, запрос, 1'])):[],
+ 'python.60':id==='python.60'?[8,-1,10].flatMap(n=>d.inputs[1].choices.flatMap(x=>d.inputs[2].choices.map(y=>[n,x,y]))):[],
+ 'python.61':[['Яркость',9,8],['Яркость',9,-1]],
+ 'python.62':[['print([ticket])'," O'Neil ",1,'Отключён']],
+ 'python.63':['==','is','__eq__'].flatMap(x=>['second','alias','строка'].map(y=>[x,y,2,8])),
+ 'python.70':id==='python.70'?d.inputs[0].choices.flatMap(x=>d.inputs[1].choices.map(y=>[x,y,'actual == expected'])):[],
+ 'project.oop-p65-1':[[11,14,'A','Экран'],[11,14,'Б','Доска'],[12,14,'A','Экран']],
+ 'project.oop-p71-1':['оплата','ошибка?','  '].map(x=>[x,'Есть','RuleModel','label']),
  'python.29':[['2 6 8 11 18 23 30',19,'lo <= hi'],['30',30,'lo <= hi'],['30',30,'lo < hi'],['8 6',8,'lo <= hi'],['',1,'lo <= hi']],
  'python.28':[['2 2 1','>=','Вставки'],['2 2 1','>','Вставки']],
  'python.31':[['Два маршрута','LIFO'],['Два маршрута','FIFO']],
@@ -41,18 +50,23 @@ for(const [id,d] of defs){
   assert(m.frames.every(f=>f.line>=0&&f.line<=m.code.split('\n').length&&f.parts.length),id+encoded);
   if(!m.load){
     assert(!m.options.length||m.options.includes(m.answer),id+encoded);
-    if(!m.invalid)cases.push({id,args,code:m.code,stdin:m.stdin||'',expected:String(m.expected)});
+    if(!m.invalid)cases.push({id,args,code:m.main??m.code,books:m.books,stdin:m.stdin||'',expected:String(m.expected)});
   }
   counts[id]=(counts[id]||0)+1;
  }
 }
 // Never execute browser input. Only author-controlled variants of the teaching examples.
 const result=spawnSync('python',['-I','-c',String.raw`
-import io, contextlib, sys, json
+import io, contextlib, sys, json, tempfile, pathlib
 cases=json.load(sys.stdin)
 fail=[]
+tmp=tempfile.TemporaryDirectory()
+sys.path.insert(0,tmp.name)
 for case in cases:
     out=io.StringIO()
+    if case.get('books'):
+        sys.modules.pop('books',None)
+        pathlib.Path(tmp.name,'books.py').write_text(case['books'])
     sys.stdin=io.StringIO(case['stdin'])
     try:
         with contextlib.redirect_stdout(out):

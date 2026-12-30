@@ -57,7 +57,7 @@
 .scene .sc-fields label{flex-basis:120px}
 .scene .sc-nav button,.scene .sc-nav select{padding-inline:9px}
 }
-@media(max-width:480px){.scene{padding:12px}.scene .sc-predict button{width:100%}}
+@media(max-width:480px){.scene{padding:12px}.scene .sc-fields label:has(select){flex-basis:100%}.scene .sc-predict button{width:100%}}
 @media(prefers-reduced-motion:reduce){.scene *{transition:none!important;animation:none!important}}
 .scene{scroll-margin-block:86px 16px}
 .scene .sc-code mark{color:#191824;background:#c4ff7c;border-radius:3px}
