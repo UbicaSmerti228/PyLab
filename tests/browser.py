@@ -45,7 +45,7 @@ def exercise(page, base, payload):
         && order[2].every(i=>lessons[i].must.length===3&&decisions[i]&&courses[bridges[i][0]][bridges[i][1]])""")
     # Compare browser execution to the generated answers, including every extra case.
     mismatches = page.evaluate("""jobs=>new Promise((resolve,reject)=>{
-        const w=new Worker('python-worker.js');
+        const w=new Worker(workerUrl);
         let i=0, failed=[];
         const timer=setTimeout(()=>reject(Error('worker timeout')),120000);
         w.onerror=e=>reject(Error(e.message));

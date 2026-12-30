@@ -6,7 +6,7 @@ const send=self.postMessage.bind(self);
     importScripts(root+'pyodide.js');
     const [runtime, program] = await Promise.all([
       loadPyodide({indexURL:root,jsglobals:Object.create(null)}),
-      fetch(root+'execute.py').then(r=>{if(!r.ok)throw Error('execute.py');return r.text()})
+      fetch(root+'execute.py'+self.location.search).then(r=>{if(!r.ok)throw Error('execute.py');return r.text()})
     ]);
     runtime.runPython(program);
     const batch=runtime.globals.get('_batch');

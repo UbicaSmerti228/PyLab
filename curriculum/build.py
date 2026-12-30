@@ -1,7 +1,9 @@
 """Compile the authored module to static data and exercise it with PyLab's runner."""
 import argparse
 import ast
+import hashlib
 import json
+import re
 from pathlib import Path
 import runpy
 import sys
@@ -156,6 +158,26 @@ def encode(v):
     return json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 
 
+def update_asset_urls(check):
+    # GitHub Pages caches unversioned assets for 10 minutes. Keep one release
+    # identifier across the page, its deferred scripts, checks and Python worker.
+    index = ROOT / 'index.html'
+    html = index.read_text(encoding='utf-8')
+    resource = re.compile(r'((?:src|href)="([\w.-]+\.(?:js|css)))(?:\?v=[a-f0-9]+)?"')
+    files = [m[2] for m in resource.finditer(html)]
+    files += ['checks.json', 'module3-checks.json', 'python-worker.js', 'runtime/execute.py']
+    digest = hashlib.sha256()
+    for path in files:
+        digest.update(path.encode())
+        digest.update((ROOT / path).read_bytes().replace(b'\r\n', b'\n'))
+    version = digest.hexdigest()[:12]
+    updated = resource.sub(lambda m: f'{m[1]}?v={version}"', html)
+    if updated != html:
+        if check:
+            sys.exit('Stale asset URLs. Run python curriculum/build.py')
+        index.write_text(updated, encoding='utf-8')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='fail on stale generated files')
@@ -181,3 +203,4 @@ if __name__ == '__main__':
                     sys.exit(f'{path} is stale. Run python curriculum/build.py')
             else:
                 (ROOT / path).write_text(content, encoding='utf-8')
+        update_asset_urls(args.check)

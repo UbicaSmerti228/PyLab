@@ -147,7 +147,7 @@ async function moreTests(dest,a){
  const path=moduleOf(a.lesson)===2?'module3-checks.json':'checks.json';
  if(banks[path])return banks[path];
  try{
-  const response=await fetch(path);if(!response.ok)throw Error();
+  const response=await fetch(path+releaseQuery);if(!response.ok)throw Error();
   banks[path]=await response.json();return banks[path]
  }catch{dest.textContent='Не удалось загрузить проверочные случаи. Повтори отправку.';return null}
 }

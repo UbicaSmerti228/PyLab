@@ -1,11 +1,13 @@
 // CPython via Pyodide. Each worker handles one run or one group of tests.
+const releaseQuery=new URL(document.currentScript.src).search;
+const workerUrl='python-worker.js'+releaseQuery;
 const display=v=>typeof v==='boolean'?(v?'True':'False'):String(v);
 let activeRun=null, cm=null;
 let spare=null;
 function preparePython(){
  if(spare||activeRun||document.hidden)return;
  try{
-  const w=new Worker('python-worker.js');
+  const w=new Worker(workerUrl);
   const slot={w,ready:false};spare=slot;
   function release(){if(spare===slot){spare=null;w.terminate()}}
   slot.timer=setTimeout(release,90000);
@@ -35,7 +37,7 @@ function interpret(jobs,target){
   try{
    const warm=spare;spare=null;
    if(warm)clearTimeout(warm.timer);
-   worker=warm?.w??new Worker('python-worker.js');
+   worker=warm?.w??new Worker(workerUrl);
    timer=setTimeout(()=>finish(null,'Python не загрузился за 90 секунд. Проверь интернет и повтори запуск.'),90000);
    worker.onerror=()=>finish(null,'Среда Python не загрузилась. Обнови страницу и повтори запуск.');
    worker.onmessage=({data})=>{
