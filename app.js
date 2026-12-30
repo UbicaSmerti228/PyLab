@@ -18,14 +18,11 @@ const shapes={
 };
 function icon(k,n=20,fill=false){return `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[k]}"/></svg>`}
 const py=`<svg viewBox="0 0 32 32" width="21" height="21" aria-hidden="true"><defs><path id="sn" fill-rule="evenodd" d="M16 1Q9 1 9 5v3h7v1H6q-5 0-5 7t5 7h2v-3q0-5 5-5h7q3 0 3-4V5q0-4-7-4M12 3.5a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8"/></defs><use href="#sn" fill="#4898d1"/><use href="#sn" fill="#ffcf4b" transform="rotate(180 16 16)"/></svg>`;
-let state={version:4,attempts:{},previous:[],probes:{},expanded:{},place:{},inputs:{},read:[],review:{},solutions:{},reason:{},current:34,tab:0,done:[],notes:{},saved:[],draft:{},answers:{},dark:false,passed:{},weak:{},picks:{},scores:{},reflected:{},projectNotes:{}},offline=false;
-try{
- const progressData=JSON.parse(localStorage.getItem('pylab-v4')||localStorage.getItem('pylab-v3')||localStorage.getItem('pylab-v1')||'null');
- if(progressData)Object.assign(state,upgrade(progressData))
-}catch{offline=true}
+let state,offline=false;
+try{state=progressStore.load()}catch{state=progressStore.empty();offline=true}
 let timer;
 function toast(msg){$('.toast').textContent=msg;$('.toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('.toast').classList.remove('show'),2500)}
-function save(){try{localStorage.setItem('pylab-v4',JSON.stringify(state))}catch{if(!offline)toast('Хранилище недоступно. Прогресс сохранится только до обновления.');offline=true}}
+function save(){try{progressStore.write(state)}catch{if(!offline)toast('Хранилище недоступно. Прогресс сохранится только до обновления.');offline=true}}
 let index=state.current,tab=state.tab,l=lessons[index],step=0,historySteps=[],hint=0;
 const main=$('main'),dialog=$('dialog');
 function reveal(el,x=0){
@@ -39,7 +36,7 @@ function modal(title,content){
 }
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}}
 $('#profile').innerHTML+=icon('down',16);
-$('#profile').onclick=()=>modal('Мой прогресс',`<p>Python и ИИ с нуля</p>${progress()}<h3>Закладки</h3>${state.saved.map(i=>`<button class="line" data-lesson="${i}">${icon('bookmark',18)} ${lessons[i].title}</button>`).join('')||'<p>Нажми на закладку в уроке, чтобы вернуться к нему позже.</p>'}<p class="muted">${offline?'Хранилище браузера недоступно.':'Заметки, ответы и прогресс хранятся в этом браузере.'}</p>`);
+$('#profile').onclick=()=>{modal('Мой прогресс',`<p>Python и ИИ с нуля</p>${progress()}<h3>Закладки</h3>${state.saved.map(i=>`<button class="line" data-lesson="${i}">${icon('bookmark',18)} ${lessons[i].title}</button>`).join('')||'<p>Нажми на закладку в уроке, чтобы вернуться к нему позже.</p>'}<p class="muted">${offline?'Хранилище браузера недоступно.':'Заметки, ответы и прогресс хранятся в этом браузере.'}</p>${progressStore.controls()}`);progressStore.bind()};
 function progress(){return `<div class="row muted"><span>Пройдено уроков</span><strong>${state.done.length} из ${lessons.length}</strong></div><progress max="${lessons.length}" value="${state.done.length}"></progress>`}
 function list(m){return `<div class="lessonlist">${order[m].map(i=>`<button class="lesson ${i===index?'current':''}" data-lesson="${i}" ${i===index?'aria-current="true"':''}><span class="marker ${state.done.includes(i)?'done':''}">${state.done.includes(i)?icon('check',15):i===index?icon('play',12,true):''}</span><span>${lessons[i].title}</span><small>${lessons[i].min} мин</small></button>`).join('')}</div>`}
 function lessonLevel(i){

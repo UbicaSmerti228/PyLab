@@ -74,7 +74,7 @@ async function submitAll(){
  if(!result||!dest.isConnected)return;
  let pos=0,score=0;
  const rows=items.map((a,j)=>{
-  const results=result.slice(pos,pos+=a.tests.length),bad=results.findIndex((r,k)=>!verdict(r,a.tests[k]));
+  const results=result.slice(pos,pos+=a.tests.length),bad=platform.grade(a,results,started).cases.findIndex(c=>!c.passed);
   const ok=bad===-1;
   logAttempt(a,ok?"Зачтено":"Доработать",started);if(ok){score++;schedule(a.lesson)}
   track(a.lesson,ok);
@@ -252,9 +252,10 @@ async function test(){
  a.tests=a.tests.concat(checks[a.id]);const start=performance.now();
  const results=await interpret(a.tests.map(t=>job(a,t,src)),dest);
  if(!dest.isConnected)return;
- if(!results){if(dest.textContent){logAttempt(a,dest.textContent.slice(0,95),start);$('#past').innerHTML=historyView(a)}return}
+ const report=platform.grade(a,results,start);
+ if(report.status==='unavailable')return;
 
- const hit=results.map((r,j)=>verdict(r,a.tests[j])),hits=hit.filter(Boolean).length,ok=hits===hit.length,first=hit.indexOf(false);
+ const hit=report.cases.map(c=>c.passed),hits=report.passed,ok=report.status==='passed',first=hit.indexOf(false);
  logAttempt(a,ok?'Зачтено':`${hits}/${hit.length} · ${results[first].error.trim().split('\n').pop().split(':')[0]||'Расхождение'}`,start);
  track(a.lesson,ok);
  if(ok){
