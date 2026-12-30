@@ -59,7 +59,7 @@ const action=(a,label,cls='primary')=>`<button class="${cls}" data-a="${a}">${la
 function rich(text){return esc(text).replaceAll('&lt;code&gt;','<code>').replaceAll('&lt;/code&gt;','</code>').replaceAll('&amp;lt;','&lt;').replaceAll('&amp;gt;','&gt;')}
 function theory(){return `<section class="objective"><svg class="target" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4A12.5 12.5 0 1 0 28 15M16 10a6.6 6.6 0 1 0 6 6M15.5 16.5l8-8M22 10V6l5-5v4h4l-5 5z"/></svg><strong>Цель урока</strong><p>${esc(l.goal)}</p>${dependencies(l)}</section>
 <h2>${esc(l.head===l.goal?'Разберём на примере':l.head)}</h2>${l.idea?`<p>${esc(l.idea)}</p>`:''}<p>${rich(l.intro)}</p>${codebox(l.code,true)}${l.demo?inputArea("demo",true):""}
-<h2>${esc(l.sub)}</h2><p>${rich(l.explain)}</p><p>${rich(l.more)}</p><h3>Второй пример</h3><p>${esc(l.walk)}</p>${visual()}<h3>Что важно проверить</h3><p>${esc(l.depth)}</p>${l.trap?`<p>${esc(l.trap)}</p>`:''}<p class="experiment"><b>Эксперимент.</b> ${esc(l.experiment)}</p>${index===29?searchLab():''}${index===68?moduleLab():''}${decisionLab(index)}${bridge()}${reading(l)}<div class="actions">${action('train',icon('terminal')+'Открыть тренажёр')}${action('task','К прогнозу','secondary')}</div>`}
+<h2>${esc(l.sub)}</h2><p>${rich(l.explain)}</p><p>${rich(l.more)}</p><h3>Второй пример</h3><p>${esc(l.walk)}</p>${visual()}${[29,68].includes(index)?"":"<div data-scene-slot></div>"}<h3>Что важно проверить</h3><p>${esc(l.depth)}</p>${l.trap?`<p>${esc(l.trap)}</p>`:''}<p class="experiment"><b>Эксперимент.</b> ${esc(l.experiment)}</p>${index===29?searchLab():''}${index===68?moduleLab():''}${decisionLab(index)}${bridge()}${reading(l)}<div class="actions">${action('train',icon('terminal')+'Открыть тренажёр')}${action('task','К прогнозу','secondary')}</div>`}
 function trainer(){
  return `<h2>Разбери код по шагам</h2><p>Меняй программу и следи за переменными после каждой строки. Можно вернуться назад и сравнить значения.</p>
  <div class="codebox"><div class="codehead"><span>${py}practice.py</span><div><button class="icon" data-a="reset" title="Вернуть пример" aria-label="Вернуть пример">${icon('reset',18)}</button><button class="lime" data-a="run">${icon('play',15,true)}Запустить</button></div></div>
@@ -117,7 +117,7 @@ function render(top=true){
  const switching=sameLesson&&String(tab)!==oldTab;
  const focusTab=switching&&document.activeElement?.hasAttribute('data-tab');
  const oldTop=switching?$('.hero').getBoundingClientRect().bottom:0;
- systemsLab.cancel();disposeModuleLab();cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
+ sceneEngine.dispose();systemsLab.cancel();disposeModuleLab();cancelPython(true);cm?.destroy();cm=null;historySteps=[];l=lessons[index];step=hint=0;updateSide();
  $('#crumb').innerHTML=`<button data-a="program">Python и ИИ с нуля ${icon('down',16)}</button>`;
  document.title=(route()==='learn'?l.title:routes[route()][1])+' · PyLab';
  if(route()==='learn'){
@@ -129,7 +129,11 @@ function render(top=true){
   }
   const article=$('article');
   article.innerHTML=(lessonAdapter().views||[theory,trainer,task,lab])[tab]()+credit(index);
-  if(tab===0&&!l.runtime)showTraceLine(0);
+  if(tab===0){
+   if(!l.runtime)showTraceLine(0);
+   const m=moduleOf(index);
+   sceneEngine.mount(article.querySelector('[data-scene-slot]'),platform.catalog[m].lessons[order[m].indexOf(index)].lessonId);
+  }
   if(switching||!sameLesson)reveal(article,switching?Math.sign(tab-oldTab)*10:0);
  }else{
   main.innerHTML=`<div class="page">${library(route())}</div>`;
