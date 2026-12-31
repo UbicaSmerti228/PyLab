@@ -28,6 +28,51 @@ def verify_workers(p, refs):
     print('142 reference solutions and 142 negative cases passed in Chromium.',flush=True)
 
 
+def verify_scenes(p,refs):
+    result=p.evaluate("""async refs=>{
+      const errors=[],sleep=()=>new Promise(r=>setTimeout(r,15));
+      const ids=systemsModule.lessons.map(v=>v.tasks[0].lessonId);
+      if(ids.length!==24||new Set(ids).size!==24)throw Error('catalog');
+      for(const [j,id] of ids.entries()){
+        const d=experiments.byId.get(id);
+        if(!d||d.module!=='m4'||Object.values(refs).includes(d.build(...d.defaults).code))throw Error(id);
+        openLesson(order[3][j]);
+        const old=$('.scene');
+        old.querySelector('[data-scene-next]').click();
+        openLesson(order[3][j],2);
+        if(old.isConnected)throw Error(id+' stale worker');
+        openLesson(order[3][j]);
+        const saved=JSON.stringify(state);
+        const q=s=>$('.scene').querySelector(s);
+        for(let pass=0;pass<2;pass++){
+          const slider=q('input[type=range]');
+          slider.value=slider.max;slider.dispatchEvent(new Event('input'));
+          for(let t=0;t<500&&!q('.sc-compare').textContent;t++)await sleep();
+          if(!q('.sc-compare').textContent)throw Error(id+' no end');
+          const end=q('.sc-view').textContent;
+          q('[data-scene-back]').click();q('[data-scene-next]').click();
+          if(!end||end!==q('.sc-view').textContent)throw Error(id+' back');
+          if(!pass){
+            for(const dark of [true,false]){
+              const before=state.dark;
+              state.dark=dark;theme();
+              for(let k=0;k<=Number(slider.max);k++){
+                slider.value=k;slider.dispatchEvent(new Event('input'));
+                if(!q('.sc-view').innerText.trim()||document.documentElement.scrollWidth>innerWidth+1||
+                  q('.sc-stage').scrollWidth>q('.sc-stage').clientWidth+1)errors.push([id,k,dark]);
+              }
+              state.dark=before;theme();
+            }
+          }
+          q('[data-scene-reset]').click();
+          if(slider.value!=='0'||JSON.stringify(state)!==saved)throw Error(id+' progress');
+        }
+      }
+      return errors
+    }""",refs)
+    assert not result,result[:10]
+
+
 def exercise(p, base, refs):
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
@@ -39,6 +84,7 @@ def exercise(p, base, refs):
         !document.querySelector('#cm')"""),errors
     for width in [320,390,1280]:
         p.set_viewport_size(dict(width=width,height=820))
+        verify_scenes(p,refs)
         issues=p.evaluate("""()=>{
           const issues=[];
           for(const dark of [true,false]){
@@ -54,6 +100,7 @@ def exercise(p, base, refs):
           return issues
         }""")
         assert not issues,(width,issues)
+    print('24 experiments, every frame, two resets, cancellation, progress and layout passed.',flush=True)
     print('24 lessons, four tabs, dark and light, 320/390/1280 px passed.',flush=True)
     p.evaluate('openLesson(72)')
     p.focus('[data-tab="2"]')
@@ -115,6 +162,7 @@ def exercise(p, base, refs):
         p.click('[data-run=grade]')
         p.wait_for_selector('#tests .result')
         assert p.evaluate('state.passed[activeTask.id]'),p.inner_text('#tests')
+    assert p.locator('.skill-map .skill-done').count()==3
     p.evaluate('openLesson(95)')
     p.wait_for_selector('.credit [data-activity="exams"]')
     p.click('.credit [data-activity="exams"]')
@@ -125,6 +173,7 @@ def exercise(p, base, refs):
     p.evaluate("""refs=>{for(const t of assessments[11].items)state.solutions[t.id]=refs[t.id];render()}""",refs)
     p.click('[data-submit-all]')
     p.wait_for_selector('#report h2')
+    assert p.locator('#report .skill-map .skill-done').count()==5
     assert p.evaluate('state.scores[11].score===5&&state.scores[11].n===2'),p.inner_text('#report')
     assert p.evaluate("""async ()=>{
         const t=activeTask, n=state.scores[11].n;

@@ -10,7 +10,10 @@ function sceneRenderer(host){
   return parts=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const before=new Map(),next=new Map();
-    if(!reduced)for(const [k,v] of nodes)before.set(k,[v.getBoundingClientRect(),v.textContent]);
+    if(!reduced)for(const [k,v] of nodes){
+      for(const animation of v.getAnimations())animation.cancel();
+      before.set(k,[v.getBoundingClientRect(),v.textContent]);
+    }
     function keyed(key,cls){
       const n=nodes.get(key)||el('div',cls);
       n.className=cls;n.replaceChildren();next.set(key,n);return n;
@@ -59,10 +62,13 @@ function sceneRenderer(host){
       group.append(node);
     }
     host.replaceChildren(group);
+    const bounds=!reduced&&host.getBoundingClientRect();
     if(!reduced)for(const [key,n] of next){
       const prev=before.get(key),r=n.getBoundingClientRect();
       if(prev&&prev[1]===n.textContent&&prev[0].x===r.x&&prev[0].y===r.y)continue;
-      const dx=prev?prev[0].x-r.x:0,dy=prev?prev[0].y-r.y:0;
+      // A value may grow between steps. Keep its new width inside the stage while it moves.
+      const dx=prev?Math.max(bounds.left-r.left,Math.min(bounds.right-r.right,prev[0].x-r.x)):0;
+      const dy=prev?Math.max(bounds.top-r.top,Math.min(bounds.bottom-r.bottom,prev[0].y-r.y)):0;
       n.animate([{opacity:.55,transform:`translate(${dx}px,${dy}px)`},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
     }
     nodes=next;

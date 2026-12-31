@@ -79,6 +79,7 @@ const systemsLab = (() => {
     return `<section class="objective">${icon('task',26)}<strong>Цель урока</strong><p>${esc(l.goal)}</p>${dependencies(l)}</section>
       <div class="systems"><h2>Как это работает</h2>${l.theory.map(t=>`<p>${esc(t)}</p>`).join('')}
       ${l.examples.map((e,j)=>`<h3>Пример ${j+1}</h3><pre class="console">${esc(e.code)}</pre><p>${esc(e.explain)}</p>`).join('')}
+      <div data-scene-slot></div>
       <section class="result warn"><h3>${icon('bulb')} Где легко ошибиться</h3><p>${esc(l.trap)}</p></section>
       <h2>В проекте</h2><p>${esc(l.product)}</p>
       <details class="refs"><summary>Источники и дополнительная практика</summary>
@@ -121,6 +122,23 @@ const systemsLab = (() => {
       ${localReport()}<button class="secondary" data-lesson="${i}" data-mode="1">Локальный практикум</button>
       <p class="muted">Баллы относятся только к задачам в браузере. Экзамен открыт для самостоятельной практики и не даёт сертификата.</p></details>`
   }
+  const milestones={
+    p08:['Рабочее дерево','Журналы и фильтры','Сводка и права'],
+    p16:['CLI, окружение и инструкция','История изменений','Основная ветка'],
+    p24:['Два клона и origin','Слияние и конфликт','Проверка и выпуск'],
+    a08:['Пути','Потоки','Права','Процессы'],
+    a16:['Индекс','Коммиты','Ветки','Слияние'],
+    a24:['Чистый клон','Границы','Конфликт','Состав коммита','Выпуск']
+  };
+  function skillMap(items,project,reports){
+    const labels=milestones[items[0].id.split('.')[1]];
+    return `<section class="skill-map" aria-label="Карта навыков">
+      <strong>${project?'Этапы проекта в браузере':reports?'Разбор по навыкам':'Что проверяется'}</strong>
+      <ol>${items.map((task,j)=>{
+        const done=project?state.passed[task.id]:reports?.[j].status==='passed';
+        return `<li class="${done?'skill-done':''}">${labels[j]}${done?' · ✓ зачтено':reports?' · повторить':''}</li>`
+      }).join('')}</ol></section>`
+  }
   function workView(proj){
     const group=(proj?projects:assessments)[work.i], arr=proj?stages(group):group.items;
     const i=activeTask.lesson;
@@ -128,7 +146,7 @@ const systemsLab = (() => {
       <h2>${esc(group.title||group.name)}</h2><p>${esc(group.summary)}</p>
       ${proj?'':'<p id="score" class="muted">'+scoreText(work.i)+'</p>'}
       ${!proj&&group.end===order[3].at(-1)?evidence(i):''}
-      ${taskPicker(arr,activeTask.id)}${challenge(activeTask)}
+      ${skillMap(arr,proj)}${taskPicker(arr,activeTask.id)}${challenge(activeTask)}
       ${proj?`<h3>Защита проекта · самооценка</h3><p>Объясни решение и предложи граничный тест. Сравни результат с локальной версией.</p>
         <textarea id="projectNotes" aria-label="Разбор проекта" maxlength="3000">${esc(state.projectNotes[group.id]||'')}</textarea>
         <div class="actions"><button class="secondary" data-lesson="${i}" data-mode="1">К локальной части</button></div>`:
@@ -176,6 +194,7 @@ const systemsLab = (() => {
         state.passed[a.id]=true;recount();updateSide();
         const learn=route()==='learn', arr=learn?[...l.items,...l.debug]:stages(projects[work.i]);
         $('.picker').outerHTML=taskPicker(arr,a.id);
+        if(!learn) $('.skill-map').outerHTML=skillMap(arr,true);
         if(learn){
           $('#solved').textContent='Задач · '+countPassed(l.items)+'/4';
           $('.credit').outerHTML=credit(index);
@@ -207,7 +226,7 @@ const systemsLab = (() => {
     state.scores[i]={n:(last?.n||0)+1,best:Math.max(last?.best||0,score),score};save();
     $('#score').textContent=scoreText(i);
     $('#past').innerHTML=historyView(activeTask);
-    dest.innerHTML=`<h2>Результат · ${score} из ${items.length}</h2>`+reports.map((r,j)=>
+    dest.innerHTML=`<h2>Результат · ${score} из ${items.length}</h2>`+skillMap(items,false,reports)+reports.map((r,j)=>
       `<section class="result ${r.status==='passed'?'':'warn'}"><h3>${j+1}. ${esc(items[j].name)} · ${r.passed}/${r.total}</h3>
         ${results(r)}<button class="secondary" data-pick="${j}">К задаче</button></section>`).join('');
     dest.scrollIntoView({block:'start'});

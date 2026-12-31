@@ -37,3 +37,8 @@
  .systems .actions{gap:8px}
  .systems .actions button{padding:9px 12px}
 }
+.skill-map{margin:18px 0}
+.skill-map ol{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:8px;margin:10px 0}
+.skill-map li{padding:7px 10px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere}
+.skill-map li:not(:last-child)::after{content:" →";color:var(--muted)}
+.skill-map .skill-done{color:var(--accent);background:var(--sel);font-weight:600}

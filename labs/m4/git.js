@@ -478,6 +478,10 @@
             await git.remove({...options, filepath: file});
             if (command === "rm") await this.applyWorking(file, null);
           } else await git.add({...options, filepath: file});
+          const pending=this.pending.get(this.repo);
+          if(this.visualMode && pending?.paths.includes(file)){
+            (pending.prepared??=new Set()).add(file);
+          }
         }
         return "Индекс обновлён.";
       }
@@ -652,6 +656,13 @@
   };
 
   Lab.prototype.evaluate = async function () {
+    if(this.visualMode && this.fixture.exampleConfig) {
+      // Fixed demo rule: prefer a local setting and fall back to a tracked default.
+      const current=await this.working('local.cfg') || await this.working('default.cfg');
+      const passed=current==='demo\n';
+      this.checked.set(this.repo,passed);
+      return passed?'OK · demo':'Нет настройки';
+    }
     const tests = this.fixture.tests || {};
     const outcomes = [];
     for (const [file, want] of Object.entries(tests)) {
@@ -865,9 +876,48 @@
     return lines.join("\n");
   };
 
+  // Read only from this worker's Lab. No display strings are parsed.
+  Lab.prototype.visualState = async function () {
+    const repos=[];
+    for (const repo of [...this.repos,...(this.fixture.remote?['origin']:[])]) {
+      const args=this.args(repo),remote=repo==='origin';
+      const symbolicRef=await git.currentBranch(args),oid=await this.resolve('HEAD',repo);
+      const names=await git.listBranches(args);
+      if(!remote)for(const branch of await git.listBranches({...args,remote:'origin'}))names.push('origin/'+branch);
+      const refs=[],commits=new Map();
+      for(const name of names){
+        const tip=await this.resolve(name,repo);
+        refs.push({name,oid:tip});
+        for(const row of await git.log({...args,ref:tip,depth:12}))
+          commits.set(row.oid,{oid:row.oid,parents:row.commit.parent,message:firstLine(row.commit.message)});
+      }
+      const tags=[];
+      for(const name of await git.listTags(args)){
+        const id=await this.resolve('refs/tags/'+name,repo);
+        const object=await git.readObject({...args,oid:id});
+        tags.push({name,oid:object.type==='tag'?object.object.object:id});
+      }
+      const files=[];
+      const matrix=remote?[]:await git.statusMatrix(args);
+      const paths=new Set(matrix.map(row=>row[0]));
+      // Include ignored files only when requested by the teaching fixture.
+      if(!remote)for(const path of this.fixture.inspect||[])paths.add(path);
+      for(const path of paths){
+        const pending=this.pending.get(repo);
+        const unresolved=!!pending?.paths.includes(path)&&!pending.prepared?.has(path);
+        files.push({path,unresolved,ignored:this.fixture.inspect?await git.isIgnored({...args,filepath:path}):false,head:await this.blob('HEAD',path,repo),index:await this.index(path,repo),worktree:await this.working(path,repo)});
+      }
+      repos.push({repo,head:{symbolicRef,oid},refs,commits:[...commits.values()],tags,files,
+        conflict:this.pending.get(repo)?.paths||[],reflog:this.reflogs.get(repo)||[]});
+    }
+    return structuredClone({repos,active:this.repo,checked:Object.fromEntries(this.checked),prs:this.prs,release:this.release,transports:[...this.transports]});
+  };
+
   async function runGit(task, text) {
     const lab = new Lab(task.fixture || {});
+    lab.visualMode=task.visualMode;
     await lab.setup();
+    const visualFrames=task.visualMode?[{command:'',state:await lab.visualState()}]:null;
     const lines = [];
     const errors = [];
     let source = String(text || "");
@@ -883,6 +933,7 @@
         break;
       }
       lines.push("$ " + line);
+      const mark=lines.length, prior=errors.length;
       try {
         const [name, ...args] = tokenize(line.trim());
         const response = await lab.command(name, args);
@@ -891,6 +942,8 @@
         errors.push(error.message);
         lines.push("Ошибка: " + error.message);
       }
+      if(visualFrames)visualFrames.push({command:line,state:await lab.visualState(),
+        output:lines.slice(mark).join('\n'),exitCode:Number(errors.length>prior)});
     }
     const cases = [];
     for (const check of task.checks || []) {
@@ -904,7 +957,7 @@
     if (errors.length || !executed) {
       cases.push({name: "Сценарий выполнен", passed: false, diagnostic: errors[0] || "Введи и выполни команды."});
     }
-    return {output: lines.join("\n").slice(0, 32000), snapshot: await lab.snapshot(), exitCode: errors.length ? 1 : 0, cases};
+    return {...(visualFrames?{visualFrames}:{}),output: lines.join("\n").slice(0, 32000), snapshot: await lab.snapshot(), exitCode: errors.length ? 1 : 0, cases};
   }
   globalThis.runGit = runGit;
   if (typeof module !== "undefined" && module.exports) module.exports = {runGit};

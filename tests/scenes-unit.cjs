@@ -42,6 +42,12 @@ for(const [id,d] of defs){
  'python.13':[69,70,89,90,95].flatMap(x=>['≥ 90','≥ 70'].map(order=>[order,x]))
  };
  trials.push(...(variants[id]||[]));
+ if(!id.startsWith('m4.')){
+  // Exercise interactions between fields, including empty inputs and boundary values.
+  const groups=d.inputs.map(v=>v.choices??(v.type==='number'?[v.min,v.value,v.max]:[v.value,'', " O'Neil 🐍 "]));
+  if(groups.reduce((n,g)=>n*g.length,1)<=250)
+   trials.push(...groups.reduce((rows,values)=>rows.flatMap(row=>values.map(v=>[...row,v])),[[]]));
+ }
  for(const encoded of new Set(trials.map(t=>JSON.stringify(t)))){
   const args=JSON.parse(encoded),m=d.build(...args);
   assert(m.frames,id+encoded);
@@ -79,7 +85,7 @@ for case in cases:
 print(len(cases),'Python variants,',len(fail),'mismatches')
 for v in fail[:15]:print(v)
 sys.exit(bool(fail))
-`],{input:JSON.stringify(cases),encoding:'utf8',timeout:45000});
+`],{input:JSON.stringify(cases),encoding:'utf8',timeout:45000,maxBuffer:16000000});
 console.log(result.stdout);if(result.stderr)console.error(result.stderr);
 assert.equal(result.status,0);
 if(process.env.RESULTS)fs.writeFileSync(process.env.RESULTS,JSON.stringify(counts));

@@ -102,7 +102,9 @@
     return a.length === b.length && a.every((segment, i) => globSegment(segment, b[i]));
   };
 
-  function model(fixture, taskUsageError) {
+  function model(fixture, taskUsageError, visualMode) {
+    const segments = visualMode ? [] : null;
+    const locals = () => [['seats','6'],['total','30']].slice(0, Math.max(0,debug.line-1));
     const files = new Map([['/', {dir: true, mode: 0o755}]]);
     const env = new Map(Object.entries({
       HOME, PATH: '/usr/local/bin:/usr/bin', BOOKING_ROOM: 'A', ...fixture.env
@@ -483,8 +485,7 @@
         return ok(debug.line ? 'Пауза перед строкой ' + debug.line + '\n' : '30\n');
       }
       if (action === 'inspect' && args.length === 2 && debug.line) {
-        const values = [['seats', '6'], ['total', '30']];
-        const visible = values.slice(0, debug.line - 1);
+        const visible = locals();
         if (!visible.some(([name]) => name === value)) fail('Переменная пока не вычислена: ' + value);
         const answer = visible.find(([name]) => name === value).join('=');
         observed.add('inspect:' + answer);
@@ -559,6 +560,7 @@
           const emitted = outTo ? '' : result.out;
           if (!errTo) stderr += result.err;
           if (last && emitted) outputs.push(emitted);
+          if (segments) segments.push({argv, input, outTo, errTo, append, ...result});
           input = emitted;
           return result.code;
         }
@@ -628,6 +630,12 @@
         }
       },
       assess,
+      visualState() {
+        return structuredClone({cwd, env:Object.fromEntries(env), activeVenv,
+          python:executable('python3'), packages:[...venvs].map(root=>[root,[...(packages.get(root)||[])]]),
+          files:Array.from(files, ([path,node])=>({path,...node})), procs:[...procs.values()],
+          debug:{...debug,locals:locals()}, segments:segments.splice(0)});
+      },
       status: () => lastCode,
       snapshot() {
         const rows = ['Папка: ' + cwd, 'Код выхода: ' + lastCode, ''];
@@ -648,7 +656,8 @@
   }
 
   globalThis.runShell = async function runShell(task, text) {
-    const shell = model(task.fixture || {}, task.allowUsageError);
+    const shell = model(task.fixture || {}, task.allowUsageError, task.visualMode);
+    const visualFrames=task.visualMode?[{command:'',state:shell.visualState()}]:null;
     const feed = String(text || '').replace(/\r\n?/g, '\n');
     let transcript = '', ran = false, invalid = false;
     if (feed.length > 12000 || feed.split('\n').length > 120) {
@@ -659,6 +668,8 @@
       if (!line.trim() || line.trimStart().startsWith('#')) continue;
       const outputs = shell.executeLine(line);
       if (!outputs.length) continue;
+      if(visualFrames) visualFrames.push({command:line,state:shell.visualState(),
+        output:outputs.map(r=>r.out+(r.err?'stderr · '+r.err:'')).join(''),exitCode:shell.status()});
       ran = true;
       transcript += '$ ' + line + '\n';
       for (const {out, err, code, invalid: malformed} of outputs) {
@@ -672,6 +683,7 @@
       }
     }
     return {
+      ...(visualFrames?{visualFrames}:{}),
       output: transcript.trimEnd(),
       snapshot: shell.snapshot(),
       exitCode: shell.status(),
